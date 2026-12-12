@@ -39,6 +39,11 @@ They work only in this chat (the Claude app's Code tab). You run every command y
 - Never write a key, token, password or connection string into source code. Use `process.env`.
 - `DATABASE_URL` must never reach the browser: never prefix it with `NEXT_PUBLIC_`.
 
+## Login (only if the team asks for it)
+- Neon Auth (Managed Better Auth) is already enabled for this team's database. `.env.local` and the live site have `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`. Read them only through `process.env`; the secrets rules above still apply.
+- Use the `@neon/auth` package: `createNeonAuth` from `@neon/auth/next/server`, with an `app/api/auth/[...path]/route.ts` handler. Email and password sign-in is on; users and sessions are stored in the `neon_auth` schema of the same database.
+- Don't add login unless the team asks. For a one-day demo, a "who are you?" screen without passwords is often enough: suggest it first.
+
 ## Commands (you run them, not the students)
 - `npm run dev` – the dev server at http://localhost:3000 (prefer the "האתר שלנו" preview, which runs it)
 - `npm run check` – verify `.env.local` is in place
