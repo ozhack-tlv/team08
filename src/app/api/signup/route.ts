@@ -68,11 +68,13 @@ export async function POST(request: Request) {
 
   // users.phone is required by the table but the sign-up form does not ask for it.
   try {
-    await sql`
+    // uid is not listed: the database gives the next number (in order of creation)
+    const [created] = await sql`
       insert into users (username, password_hash, phone, email, avatar)
-      values (${username}, ${hashPassword(password)}, '', ${email}, ${avatar})`;
+      values (${username}, ${hashPassword(password)}, '', ${email}, ${avatar})
+      returning uid`;
     await startSession(username); // a new user is logged in right away
-    return Response.json({ username }, { status: 201 });
+    return Response.json({ username, uid: created.uid }, { status: 201 });
   } catch (error) {
     // Two people signing up with the same name at the same moment (username is the primary key)
     if ((error as { code?: string }).code === "23505") {
