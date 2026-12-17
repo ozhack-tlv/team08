@@ -4,8 +4,8 @@ import path from "node:path";
 import sharp from "sharp";
 import { sql } from "@/lib/db";
 import { adminDelete } from "@/lib/admin";
-import { likeOnce } from "@/lib/likes";
-import { currentUsername } from "@/lib/session";
+import { likeOnce, unlikeOnce } from "@/lib/likes";
+import { currentUid, currentUsername } from "@/lib/session";
 
 // Photos are saved as public/photos/{UID}_{n}.avif (n starts at 0).
 const PHOTOS_DIR = path.join(process.cwd(), "public", "photos");
@@ -18,25 +18,35 @@ export async function GET() {
   const me = (await currentUsername()) ?? "";
   // "liked" tells the page whether the logged-in user already liked each unit
   const rows = await sql`
-    select uid as "UID", author, date, title, body, hits, photo_count, tags, contact,
+    select uid as "UID", author, author_uid, date, title, body, hits, photo_count, tags, contact, price,
       exists(select 1 from likes l where l.kind = 'unit' and l.post_uid = units.uid and l.username = ${me}) as liked
     from units order by date desc, uid desc`;
   return Response.json(rows);
 }
 
-// PATCH /api/units  {"UID": 5} -> like the unit (logged-in users only, once per user)
+// PATCH /api/units  {"UID": 5} -> like the unit; {"UID": 5, "unlike": true} -> remove your like
+// (logged-in users only, one like per user). DELETE is kept for the admin delete below.
 export async function PATCH(request: Request) {
   await connection();
   const username = await currentUsername();
   if (!username) return Response.json({ error: "login required" }, { status: 401 });
   let uid: number;
+  let unlike = false;
   try {
-    uid = Number((await request.json()).UID);
+    const data = await request.json();
+    uid = Number(data.UID);
+    unlike = data.unlike === true;
   } catch {
     return Response.json({ error: "bad json" }, { status: 400 });
   }
   if (!Number.isInteger(uid)) {
     return Response.json({ error: "bad UID" }, { status: 400 });
+  }
+  if (unlike) {
+    const removed = await unlikeOnce("unit", uid, username);
+    if (removed.status === "notliked") return Response.json({ error: "not liked" }, { status: 409 });
+    if (removed.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
+    return Response.json({ UID: uid, hits: removed.hits });
   }
   const result = await likeOnce("unit", uid, username);
   if (result.status === "already") return Response.json({ error: "already liked" }, { status: 409 });
@@ -50,6 +60,7 @@ export async function POST(request: Request) {
   // Only logged-in users can post, and the author is always their username.
   const author = await currentUsername();
   if (!author) return Response.json({ error: "login required" }, { status: 401 });
+  const authorUid = await currentUid(); // the UID kept in the login cookie
   let form: FormData;
   try {
     form = await request.formData();
@@ -78,9 +89,19 @@ export async function POST(request: Request) {
     return Response.json({ error: "too many or too large photos" }, { status: 400 });
   }
 
+  // A private-lesson unit must say how much one lesson costs (0 is allowed, e.g. volunteering).
+  let price: number | null = null;
+  if (tags.split(",").map((t) => t.trim()).includes("שיעור_פרטי")) {
+    const raw = str("price");
+    if (!/^\d{1,4}$/.test(raw)) {
+      return Response.json({ error: "price required" }, { status: 400 });
+    }
+    price = Number(raw);
+  }
+
   const [row] = await sql`
-    insert into units (author, author_uid, title, body, tags, contact, photo_count)
-    values (${author}, (select uid from users where username = ${author}), ${title}, ${body}, ${tags}, ${contact}, 0)
+    insert into units (author, author_uid, title, body, tags, contact, photo_count, price)
+    values (${author}, ${authorUid}, ${title}, ${body}, ${tags}, ${contact}, 0, ${price})
     returning uid`;
   const uid = row.uid as number;
 

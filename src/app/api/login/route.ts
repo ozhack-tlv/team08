@@ -19,11 +19,11 @@ export async function POST(request: Request) {
   }
 
   const rows = await sql`
-    select username, password_hash, avatar from users where lower(username) = lower(${username})`;
+    select uid, username, password_hash, avatar from users where lower(username) = lower(${username})`;
   // Same answer for "no such user" and "wrong password"
   if (!rows.length || !verifyPassword(password, rows[0].password_hash as string)) {
     return Response.json({ error: "wrong credentials" }, { status: 401 });
   }
-  await startSession(rows[0].username as string);
+  await startSession(rows[0].username as string, rows[0].uid as number);
   return Response.json({ username: rows[0].username, avatar: rows[0].avatar });
 }

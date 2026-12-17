@@ -73,7 +73,7 @@ export async function POST(request: Request) {
       insert into users (username, password_hash, phone, email, avatar)
       values (${username}, ${hashPassword(password)}, '', ${email}, ${avatar})
       returning uid`;
-    await startSession(username); // a new user is logged in right away
+    await startSession(username, created.uid as number); // a new user is logged in right away
     return Response.json({ username, uid: created.uid }, { status: 201 });
   } catch (error) {
     // Two people signing up with the same name at the same moment (username is the primary key)
