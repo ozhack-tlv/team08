@@ -132,3 +132,16 @@ export async function photoResponse(folder: PhotoFolder, file: string): Promise<
 function seedFallback(folder: PhotoFolder, file: string): Response {
   return new Response(null, { status: 307, headers: { Location: `/seed/${folder}/${file}`, "Cache-Control": "no-store" } });
 }
+
+/** Removes a user's profile picture (avatars/{uid}.avif), from Blob and from disk. */
+export async function deleteAvatar(uid: number): Promise<void> {
+  if (useBlob()) {
+    try {
+      const { blobs } = await list({ prefix: `avatars/${uid}.avif` });
+      if (blobs.length) await del(blobs.map((b) => b.url));
+    } catch (error) {
+      console.error("deleting avatar failed:", error);
+    }
+  }
+  await rm(publicDir("avatars", `${uid}.avif`), { force: true }).catch(() => {});
+}
