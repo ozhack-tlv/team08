@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import sharp from "sharp";
 import { sql } from "@/lib/db";
+import { checkEmailExists } from "@/lib/email-check";
 import { hashPassword, validatePassword } from "@/lib/password";
 import { startSession } from "@/lib/session";
 
@@ -62,6 +63,13 @@ export async function POST(request: Request) {
   // Usernames may repeat (users are identified by UID); the email is what must be unique (it is the login).
   const taken = await sql`select exists(select 1 from users where lower(email) = lower(${email})) as email_taken`;
   if (taken[0].email_taken) return Response.json({ error: "email taken" }, { status: 409 });
+
+  // The address must be able to receive mail: the domain has mail servers and, when the mail
+  // server answers, the mailbox exists (see src/lib/email-check.ts).
+  const mail = await checkEmailExists(email);
+  if (!mail.ok) {
+    return Response.json({ error: mail.reason === "domain" ? "email domain invalid" : "email not found" }, { status: 422 });
+  }
 
   // users.phone is required by the table but the sign-up form does not ask for it.
   try {

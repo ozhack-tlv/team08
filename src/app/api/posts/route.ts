@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { likeOnce, unlikeOnce } from "@/lib/likes";
 import { currentUid, currentUser } from "@/lib/session";
-import { adminDelete } from "@/lib/admin";
+import { deleteItem } from "@/lib/delete-item";
 
 // GET /api/posts -> all posts, newest first (the page expects the key "UID")
 export async function GET() {
@@ -79,8 +79,8 @@ export async function PATCH(request: Request) {
   return Response.json({ UID: uid, hits: result.hits });
 }
 
-// DELETE /api/posts  {"UID": 5} -> deletes the post; only for a logged-in admin (checked from the login cookie)
+// DELETE /api/posts  {"UID": 5} -> deletes the post; for an admin or for the post's author (checked from the login cookie)
 export async function DELETE(request: Request) {
   await connection();
-  return adminDelete("post", request);
+  return deleteItem("post", request);
 }

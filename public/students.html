@@ -347,7 +347,7 @@ function photoStrip(u){
   }
   return wrap;
 }
-/* ---------- 3-dots menu on every post: copy author UID (everyone) + delete (admins only) ---------- */
+/* ---------- 3-dots menu on every post: copy author UID (everyone) + delete (admins, and the post's own author) ---------- */
 let isAdmin = false;
 function closeCardMenu(){ document.querySelector('.card-menu')?.remove(); }
 document.addEventListener('click',closeCardMenu);
@@ -368,7 +368,7 @@ function cardMenuButton(u,api){
       const r=e.currentTarget.getBoundingClientRect();
       const menu=el('div',{class:'card-menu',role:'menu'},
         el('button',{type:'button',class:'neutral',role:'menuitem',text:'העתקת UID של הכותב',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); copyAuthorUid(u); }}));
-      if(isAdmin) menu.append(el('button',{type:'button',role:'menuitem',text:'מחיקה',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); deletePost(u,api); }}));
+      if(isAdmin||(currentUser&&u.author_uid!=null&&u.author_uid===currentUser.uid)) menu.append(el('button',{type:'button',role:'menuitem',text:'מחיקה',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); deletePost(u,api); }}));
       menu.style.top=(r.bottom+4)+'px';
       document.body.append(menu);
       const w=menu.offsetWidth;
@@ -384,7 +384,7 @@ function deletePost(u,api){
         if(api==='/api/posts') posts=posts.filter(p=>p.UID!==u.UID); else units=units.filter(p=>p.UID!==u.UID);
         render(); toast('המודעה נמחקה'); return;
       }
-      toast(r.status===401?'יש להתחבר מחדש':r.status===403?'אין לך הרשאת מנהל':'המחיקה נכשלה');
+      toast(r.status===401?'יש להתחבר מחדש':r.status===403?'אפשר למחוק רק מודעות שלך':'המחיקה נכשלה');
     })
     .catch(()=>toast('המחיקה נכשלה'));
 }
