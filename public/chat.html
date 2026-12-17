@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הודעות – School Marketplace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Oswald:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5FCFF;--card:#fff;--border:#CDE9F1;--text:#2B2B2D;--muted:#616163;--ink:#2B2B2D;
+  --primary:#4FC4AC;--primary-dark:#3AA893;--primary-soft:#DAF5FF;--soft:0 1px 2px rgba(38,39,74,.06),0 8px 24px rgba(38,39,74,.08)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:'Heebo',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+header{background:var(--card);border-bottom:4px solid transparent;border-image:linear-gradient(90deg,#4FC4AC,#8ED3DA,#DAF5FF,#FFBFA0) 1}
+.header-in{max-width:1100px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.logo{height:48px;width:48px;border-radius:50%;object-fit:cover;flex:none}
+.brand{font-family:'Oswald',sans-serif;font-size:1.6rem;font-weight:700;margin:0;margin-inline-end:auto;direction:ltr}
+.back{font-weight:700;text-decoration:none;color:var(--ink);padding:9px 16px;border-radius:12px}
+.back:hover{background:var(--primary)}
+main{flex:1;min-height:0;max-width:1100px;width:100%;margin:18px auto;padding:0 20px;display:grid;grid-template-columns:320px 1fr;gap:16px}
+.list,.conv{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--soft);min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.list h2,.conv-head{margin:0;padding:14px 18px;font-size:1.1rem;border-bottom:1px solid var(--border);font-weight:800}
+.items{overflow-y:auto;flex:1}
+.item{display:block;width:100%;text-align:start;border:0;background:none;padding:12px 18px;border-bottom:1px solid var(--border);cursor:pointer}
+.item:hover{background:var(--primary-soft)}
+.item.active{background:var(--primary-soft);box-shadow:inset 4px 0 0 var(--primary-dark)}
+.item b{display:block}
+.item .t{color:var(--muted);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .l{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.empty a{color:#0E6F78;font-weight:700}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:#F9FEFF}
+.bubble{max-width:75%;padding:9px 14px;border-radius:16px;word-break:break-word;white-space:pre-wrap}
+.bubble.me{align-self:flex-start;background:var(--primary);border-end-start-radius:4px}
+.bubble.them{align-self:flex-end;background:#fff;border:1px solid var(--border);border-end-end-radius:4px}
+.bubble small{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}
+.bubble.me small{color:#2B2B2Dbb}
+form{display:flex;gap:10px;padding:12px;border-top:1px solid var(--border)}
+form input{flex:1;padding:11px 14px;border:1px solid var(--border);border-radius:12px;background:#fff}
+form input:focus{outline:2px solid var(--primary-dark);outline-offset:1px}
+.send{background:var(--primary);border:0;border-radius:12px;padding:0 22px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(79,196,172,.45)}
+.send:disabled{opacity:.6}
+.err{color:#8c1d18;padding:0 16px 8px;font-weight:500;min-height:0}
+.err:empty{display:none}
+.mobile-back{display:none;border:0;background:none;font-weight:800;cursor:pointer;margin-inline-end:8px}
+@media(max-width:760px){
+  main{grid-template-columns:1fr;margin:10px auto}
+  main.in-chat .list{display:none}
+  main:not(.in-chat) .conv{display:none}
+  .mobile-back{display:inline}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-in">
+    <img class="logo" src="./logo.jpg" alt="לוגו School Marketplace">
+    <h1 class="brand">School Marketplace</h1>
+    <a class="back" href="/">חזרה לאתר</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="list">
+    <h2>ההודעות שלי</h2>
+    <div class="items" id="items"></div>
+  </section>
+  <section class="conv" id="conv">
+    <div class="conv-head"><button class="mobile-back" id="mobileBack" type="button">→ חזרה</button><span id="convTitle">בחרו שיחה</span></div>
+    <div class="msgs" id="msgs"><div class="empty">בחרו שיחה מהרשימה, או לחצו "צור קשר" על מודעה.</div></div>
+    <div class="err" id="err" role="alert"></div>
+    <form id="form" hidden>
+      <input id="text" maxlength="500" placeholder="כתבו הודעה..." autocomplete="off">
+      <button class="send" id="sendBtn" type="submit">שליחה</button>
+    </form>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+let chats = [], current = null, lastId = 0, me = '', timer = null;
+
+function el(tag, attrs = {}, ...kids){
+  const e = document.createElement(tag);
+  for(const [k, v] of Object.entries(attrs)){
+    if(k === 'text') e.textContent = v; else if(k.startsWith('on')) e[k] = v; else e.setAttribute(k, v);
+  }
+  kids.forEach(k => e.append(k));
+  return e;
+}
+const fmt = d => new Date(d).toLocaleTimeString('he-IL', { hour:'2-digit', minute:'2-digit' });
+
+async function loadList(){
+  const r = await fetch('/api/chats');
+  if(r.status === 401){
+    $('#items').replaceChildren(el('div', { class:'empty' }, 'כדי לראות הודעות צריך ', el('a', { href:'/login.html', text:'להתחבר' })));
+    return false;
+  }
+  chats = await r.json();
+  const box = $('#items'); box.replaceChildren();
+  if(!chats.length) box.append(el('div', { class:'empty', text:'עדיין אין שיחות.' }));
+  chats.forEach(c => {
+    box.append(el('button', { class:'item' + (current === c.id ? ' active' : ''), type:'button', onclick:() => openChat(c.id) },
+      el('b', { text:c.other }), el('div', { class:'t', text:c.title }),
+      el('div', { class:'l', text:c.last_body || 'שיחה חדשה' })));
+  });
+  return true;
+}
+
+function addMessages(list){
+  const box = $('#msgs');
+  if(box.querySelector('.empty')) box.replaceChildren();
+  const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  list.forEach(m => {
+    lastId = Math.max(lastId, m.id);
+    box.append(el('div', { class:'bubble ' + (m.sender === me ? 'me' : 'them') }, m.body, el('small', { text:fmt(m.sent_at) })));
+  });
+  if(list.length && stick) box.scrollTop = box.scrollHeight;
+}
+
+async function poll(){
+  if(!current) return;
+  const id = current;
+  try{
+    const r = await fetch(`/api/chats/${id}/messages?after=${lastId}`);
+    if(id !== current || !r.ok) return;
+    const data = await r.json();
+    me = data.me;
+    addMessages(data.messages);
+  }catch{}
+}
+
+async function openChat(id){
+  current = id; lastId = 0;
+  const c = chats.find(x => x.id === id);
+  $('#convTitle').textContent = c ? `${c.other} · ${c.title}` : 'שיחה';
+  $('#msgs').replaceChildren();
+  $('#form').hidden = false; $('#err').textContent = '';
+  $('#main').classList.add('in-chat');
+  history.replaceState(null, '', '?c=' + id);
+  document.querySelectorAll('.item').forEach((n, i) => n.classList.toggle('active', chats[i] && chats[i].id === id));
+  await poll();
+  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+  clearInterval(timer); timer = setInterval(() => { poll(); }, 3000);
+  $('#text').focus();
+}
+
+$('#mobileBack').onclick = () => { $('#main').classList.remove('in-chat'); current = null; clearInterval(timer); loadList(); };
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = $('#text').value.trim();
+  if(!body || !current) return;
+  const btn = $('#sendBtn'); btn.disabled = true; $('#err').textContent = '';
+  try{
+    const r = await fetch(`/api/chats/${current}/messages`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ body }) });
+    if(!r.ok) throw new Error();
+    $('#text').value = '';
+    await poll();
+    $('#msgs').scrollTop = $('#msgs').scrollHeight;
+    loadList();
+  }catch{ $('#err').textContent = 'ההודעה לא נשלחה, נסו שוב'; }
+  finally{ btn.disabled = false; }
+});
+
+(async () => {
+  if(!(await loadList())) return;
+  setInterval(loadList, 15000);
+  const want = Number(new URLSearchParams(location.search).get('c'));
+  if(want && chats.some(c => c.id === want)) openChat(want);
+})();
+})();
+</script>
+</body>
+</html>
