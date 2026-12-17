@@ -275,6 +275,13 @@ header{border-image:linear-gradient(90deg,#4FC4AC,#8ED3DA,#DAF5FF,#FFBFA0) 1}
 .toast small{display:block;margin-top:3px;font-size:.72em;font-weight:400;opacity:.85}
 .toast{overflow-wrap:anywhere}
 @media(max-width:600px){.brand{font-size:1.1rem}.cta{width:100%}}
+.page-title{margin:22px 0 12px;font-size:1.35rem;font-weight:800;color:var(--ink)}
+.view > .page-title:first-of-type{margin-top:4px}
+#view-board > .search + .page-title,#view-market > .search + .page-title{margin-top:4px}
+[data-filter="shop-section"] .lbl{--ic:var(--i-bag)}
+#shop-books[hidden],#shop-general[hidden]{display:none}
+.chip-input{border:1px dashed var(--border);background:var(--card);padding:6px 14px;border-radius:12px;font-size:1rem;width:150px;text-align:start}
+.chip-input:focus{outline:2px solid var(--primary-dark);outline-offset:1px;border-style:solid}
 </style>
 </head>
 <body>
@@ -284,7 +291,7 @@ header{border-image:linear-gradient(90deg,#4FC4AC,#8ED3DA,#DAF5FF,#FFBFA0) 1}
     <img class="logo" src="./logo.jpg" alt="לוגו School Marketplace">
     <h1 class="brand">School Marketplace</h1>
     <nav aria-label="ניווט ראשי">
-      <button data-view="board" aria-current="page">posts</button>
+      <button data-view="board" aria-current="page">שיעורים</button>
       <button data-view="market">חנות</button>
       <button data-view="posts">לוח מודעות</button>
     </nav>
@@ -322,10 +329,7 @@ header{border-image:linear-gradient(90deg,#4FC4AC,#8ED3DA,#DAF5FF,#FFBFA0) 1}
   <!-- Page 1 -->
   <section class="view" id="view-board">
     <input class="search" type="search" id="search-board" placeholder="חיפוש לפי כותרת, תוכן, מחבר או תגית...">
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" aria-selected="true" data-tab="lessons">שיעורים פרטיים</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="books">ספרים וציוד</button>
-    </div>
+    <h2 class="page-title">שיעורים פרטיים</h2>
 
     <div id="tab-lessons">
       <div class="filter-row" data-filter="lessons-subject"><span class="lbl">מקצוע:</span></div>
@@ -333,20 +337,27 @@ header{border-image:linear-gradient(90deg,#4FC4AC,#8ED3DA,#DAF5FF,#FFBFA0) 1}
       <div class="grid" id="grid-lessons"></div>
     </div>
 
-    <div id="tab-books" hidden>
+  </section>
+
+  <!-- Page 2 -->
+  <section class="view" id="view-market" hidden>
+    <input class="search" type="search" id="search-market" placeholder="חיפוש לפי כותרת, תוכן, מחבר או תגית...">
+    <div class="filter-row" data-filter="shop-section"><span class="lbl">מה מחפשים:</span></div>
+    <div id="shop-books">
+    <h2 class="page-title">ספרים וציוד</h2>
+    <div id="tab-books">
       <div class="filter-row" data-filter="books-type"><span class="lbl">סוג:</span></div>
       <div class="filter-row" data-filter="books-item"><span class="lbl">מה לקנות:</span></div>
       <p class="recommend">מומלץ: בחרו גם מה לקנות וגם כיתה, כדי למצוא את מה שמתאים לכם.</p>
       <div class="filter-row" data-filter="books-grade"><span class="lbl">כיתה:</span></div>
       <div class="grid" id="grid-books"></div>
     </div>
-  </section>
-
-  <!-- Page 2 -->
-  <section class="view" id="view-market" hidden>
-    <input class="search" type="search" id="search-market" placeholder="חיפוש לפי כותרת, תוכן, מחבר או תגית...">
+    </div>
+    <div id="shop-general">
+    <h2 class="page-title">מוצרים כלליים</h2>
     <div class="filter-row" data-filter="market-cat"><span class="lbl">קטגוריה:</span></div>
     <div class="grid" id="grid-market"></div>
+    </div>
   </section>
 
   <!-- Page 3: posts board -->
@@ -445,6 +456,7 @@ const FILTERS = {
   'books-type':      ['הכל','מכירה','מסירה בחינם','החלפה'],
   'books-item':      ['הכל','ספרי לימוד מתמטיקה','ספרי לימוד אנגלית','מחשבון'],
   'books-grade':     ['הכל',"כיתה ז'","כיתה ח'","כיתה ט'","כיתה י'",'כיתה י"א','כיתה י"ב'],
+  'shop-section':    ['הכל','ספרים וציוד','מוצרים כלליים'],
   'market-cat':      ['הכל','תלבושת בית ספר','אלקטרוניקה','תיקים ואביזרים','יד שנייה','אחר']
 };
 const SUGGESTED_TAGS = {
@@ -477,7 +489,7 @@ let posts = [];                       // rows from the `posts` table
 let currentUser = null;               // { username, avatar } when logged in, otherwise null
 const state = {
   view:'board', tab:'lessons',
-  filters:{ 'lessons-subject':'הכל','lessons-comp':'הכל','books-type':'הכל','books-item':'הכל','books-grade':'הכל','market-cat':'הכל' },
+  filters:{ 'lessons-subject':'הכל','lessons-comp':'הכל','books-type':'הכל','books-item':'הכל','books-grade':'הכל','market-cat':'הכל','shop-section':'הכל' },
   search:{ board:'', market:'', posts:'' }
 };
 
@@ -516,9 +528,21 @@ function buildFilters(){
         onclick:()=>{
           state.filters[key]=label;
           $$('.chip',row).forEach(c=>c.setAttribute('aria-pressed',String(c.textContent===label)));
+          const own=$('.chip-input',row); if(own) own.value='';
           render();
         }}));
     });
+    // Free text: type any tag to filter by it (partial matches count)
+    if(key!=='shop-section'){
+      const input=el('input',{class:'chip-input',type:'text',maxlength:'30',placeholder:'תגית אחרת...','aria-label':'הקלידו תגית לסינון',autocomplete:'off'});
+      input.addEventListener('input',()=>{
+        const v=input.value.trim();
+        state.filters[key]=v?CUSTOM+v:'הכל';
+        $$('.chip',row).forEach(c=>c.setAttribute('aria-pressed',String(!v&&c.textContent==='הכל')));
+        render();
+      });
+      row.append(input);
+    }
   });
 }
 
@@ -530,9 +554,11 @@ function matchesSearch(u,q){
 }
 // Older posts used the short tags "מתמטיקה" / "אנגלית" for textbooks
 const FILTER_ALIASES = { 'ספרי לימוד מתמטיקה':['מתמטיקה'], 'ספרי לימוד אנגלית':['אנגלית'] };
+const CUSTOM='\u0001';
 function matchesFilter(tags,label){
   if(label==='הכל') return true;
   const have=tags.map(norm);
+  if(label.startsWith(CUSTOM)){ const q=norm(label.slice(1)); return have.some(t=>t.includes(q)); }
   return [label,...(FILTER_ALIASES[label]||[])].some(l=>have.includes(norm(l)));
 }
 function photoStrip(u,folder='photos'){
@@ -658,13 +684,15 @@ function render(){
 
   fillGrid('#grid-books', bySection(SECTION.books).filter(u=>{
     const t=parseTags(u.tags);
-    return matchesSearch(u,qB)&&matchesFilter(t,F['books-type'])&&matchesFilter(t,F['books-item'])&&matchesFilter(t,F['books-grade']);
+    return matchesSearch(u,qM)&&matchesFilter(t,F['books-type'])&&matchesFilter(t,F['books-item'])&&matchesFilter(t,F['books-grade']);
   }),'books');
 
   fillGrid('#grid-market', bySection(SECTION.market).filter(u=>
     matchesSearch(u,qM)&&matchesFilter(parseTags(u.tags),F['market-cat'])
   ),'market');
 
+  $('#shop-books').hidden = F['shop-section']==='מוצרים כלליים';
+  $('#shop-general').hidden = F['shop-section']==='ספרים וציוד';
   fillGrid('#grid-posts', posts.filter(u=>matchesSearch(u,state.search.posts.trim())),'posts','/api/posts');
 }
 
@@ -688,19 +716,13 @@ function setView(v){
   $$('nav button').forEach(b=>{ if(b.dataset.view===v) b.setAttribute('aria-current','page'); });
 }
 $$('nav button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
-$$('.tab').forEach(t=>t.addEventListener('click',()=>{
-  state.tab=t.dataset.tab;
-  $$('.tab').forEach(x=>x.setAttribute('aria-selected',String(x===t)));
-  $('#tab-lessons').hidden = state.tab!=='lessons';
-  $('#tab-books').hidden = state.tab!=='books';
-}));
 $('#search-board').addEventListener('input',e=>{
   state.search.board=e.target.value;
   // While searching, hide the recommendation text and show only matching results
   $('#view-board').classList.toggle('searching',!!e.target.value.trim());
   render();
 });
-$('#search-market').addEventListener('input',e=>{state.search.market=e.target.value;render();});
+$('#search-market').addEventListener('input',e=>{state.search.market=e.target.value;$('#view-market').classList.toggle('searching',!!e.target.value.trim());render();});
 $('#search-posts').addEventListener('input',e=>{state.search.posts=e.target.value;render();});
 
 /* ---------- Dialog / form ---------- */
