@@ -35,6 +35,7 @@ nav button{transition:background .15s,color .15s,border-color .15s}
 nav button:hover{background:var(--primary);color:#fff}
 nav button[aria-current="page"]{background:var(--primary-soft);color:var(--primary);font-weight:700}
 .cta{background:var(--primary);color:#fff;border:0;padding:10px 20px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(201,70,70,.35)}
+.cta:disabled{opacity:.6;cursor:wait}
 .cta:hover{background:var(--primary-dark)}
 main{max-width:1180px;margin:auto;padding:24px 20px 60px}
 .view[hidden]{display:none}
@@ -228,7 +229,7 @@ dialog h2{margin:0;color:var(--primary)}
     </div>
 
     <div class="dlg-actions">
-      <button type="submit" class="cta">פרסם</button>
+      <button type="submit" class="cta" id="submitPost">פרסם</button>
       <button type="button" class="btn-sec" id="cancelForm">ביטול</button>
     </div>
   </form>
@@ -547,8 +548,17 @@ function openForm(){
 $('#openForm').addEventListener('click',openForm);
 $('#cancelForm').addEventListener('click',()=>dlg.close());
 
+// While a post is being saved the button is disabled, so an impatient double click
+// (or pressing Enter again) cannot create the same post several times.
+let submitting=false;
+function setSubmitting(on){
+  submitting=on;
+  const b=$('#submitPost'); b.disabled=on; b.textContent=on?'מפרסם...':'פרסם';
+}
+
 form.addEventListener('submit',e=>{
   e.preventDefault();
+  if(submitting) return;
   const err=$('#formError'); err.textContent='';
   if(!currentUser){ err.textContent='יש להתחבר כדי לפרסם מודעה'; return; }
   const author=currentUser.username, title=$('#f-title').value.trim(),
@@ -573,10 +583,12 @@ form.addEventListener('submit',e=>{
 
   if(isPost){
     const ptags=[...new Set([...selectedTags,...parseTags(extra)])].join(', ');
+    setSubmitting(true);
     fetch('/api/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,body,tags:ptags})})
       .then(r=>{ if(r.status===401){ throw new Error('login'); } if(!r.ok) throw new Error(r.status); return r.json(); })
       .then(()=>{ dlg.close(); toast('המודעה פורסמה בלוח המודעות'); setView('posts'); return loadPosts(); })
-      .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':'השמירה נכשלה, נסו שוב'; });
+      .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':'השמירה נכשלה, נסו שוב'; })
+      .finally(()=>setSubmitting(false));
     return;
   }
 
@@ -597,10 +609,12 @@ form.addEventListener('submit',e=>{
   fd.append('tags',tags); fd.append('contact',contact);
   if(isLesson) fd.append('price',price);
   files.forEach(f=>fd.append('photos',f));
+  setSubmitting(true);
   fetch('/api/units',{method:'POST',body:fd})
     .then(r=>{ if(r.status===401){ throw new Error('login'); } if(!r.ok) throw new Error(r.status); return r.json(); })
     .then(res=>{ dlg.close(); toast(res.photos_saved<files.length?'המודעה פורסמה, אך התמונות לא נשמרו':'המודעה פורסמה'); return loadUnits(); })
-    .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':'השמירה נכשלה, נסו שוב'; });
+    .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':'השמירה נכשלה, נסו שוב'; })
+    .finally(()=>setSubmitting(false));
 });
 
 function loadUnits(){
