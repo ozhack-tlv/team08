@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { sql } from "@/lib/db";
+import { adminDelete } from "@/lib/admin";
 import { likeOnce } from "@/lib/likes";
 import { currentUsername } from "@/lib/session";
 
@@ -101,4 +102,10 @@ export async function POST(request: Request) {
   if (saved) await sql`update units set photo_count = ${saved} where uid = ${uid}`;
 
   return Response.json({ UID: uid, photos_saved: saved, photos_sent: photos.length }, { status: 201 });
+}
+
+// DELETE /api/units  {"UID": 5} -> deletes a lesson / book / shop item; only for a logged-in admin
+export async function DELETE(request: Request) {
+  await connection();
+  return adminDelete("unit", request);
 }

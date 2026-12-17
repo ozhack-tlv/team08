@@ -56,6 +56,12 @@ main{max-width:1180px;margin:auto;padding:24px 20px 60px}
 .chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;margin-top:20px}
 .empty{grid-column:1/-1;text-align:center;padding:48px 20px;background:var(--primary-soft);border:2px dashed var(--primary);border-radius:var(--radius);color:var(--primary-dark);font-weight:500}
+.card{position:relative}
+.dots{position:absolute;top:8px;inset-inline-end:8px;z-index:2;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(0,0,0,.25);font-size:1.3rem;line-height:1;font-weight:800;cursor:pointer}
+.dots:hover{background:#fff}
+.card-menu{position:fixed;z-index:50;min-width:130px;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:4px}
+.card-menu button{display:block;width:100%;text-align:start;border:0;background:none;padding:9px 12px;border-radius:6px;font:inherit;font-weight:700;color:var(--danger);cursor:pointer}
+.card-menu button:hover{background:#fdecea}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
 .photos{display:flex;gap:4px;overflow-x:auto;background:#fbe9e9;scroll-snap-type:x mandatory}
 .photos img{height:170px;min-width:100%;object-fit:cover;scroll-snap-align:start}
@@ -323,6 +329,38 @@ function photoStrip(u){
   }
   return wrap;
 }
+/* ---------- Admin: 3-dots menu on posts ---------- */
+let isAdmin = false;
+function closeCardMenu(){ document.querySelector('.card-menu')?.remove(); }
+document.addEventListener('click',closeCardMenu);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeCardMenu(); });
+function adminMenuButton(u,api){
+  return el('button',{class:'dots',type:'button','aria-label':'אפשרויות',text:'⋮',
+    onclick:e=>{
+      e.stopPropagation(); closeCardMenu();
+      const r=e.currentTarget.getBoundingClientRect();
+      const menu=el('div',{class:'card-menu',role:'menu'},
+        el('button',{type:'button',role:'menuitem',text:'מחיקה',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); deletePost(u,api); }}));
+      menu.style.top=(r.bottom+4)+'px';
+      document.body.append(menu);
+      const w=menu.offsetWidth;
+      menu.style.left=Math.max(8,Math.min(innerWidth-w-8, document.dir==='rtl'||getComputedStyle(document.documentElement).direction==='rtl'?r.left:r.right-w))+'px';
+    }});
+}
+function deletePost(u,api){
+  if(!confirm('למחוק את המודעה "'+String(u.title??'')+'"?')) return;
+  // No password is sent: the server identifies the admin by the signed login cookie.
+  fetch(api,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({UID:u.UID})})
+    .then(r=>{
+      if(r.ok){
+        if(api==='/api/posts') posts=posts.filter(p=>p.UID!==u.UID); else units=units.filter(p=>p.UID!==u.UID);
+        render(); toast('המודעה נמחקה'); return;
+      }
+      toast(r.status===401?'יש להתחבר מחדש':r.status===403?'אין לך הרשאת מנהל':'המחיקה נכשלה');
+    })
+    .catch(()=>toast('המחיקה נכשלה'));
+}
+
 function card(u, api='/api/units'){
   const tags = parseTags(u.tags);
   const c = el('article',{class:'card'});
@@ -356,6 +394,7 @@ function card(u, api='/api/units'){
     el('p',{text:String(u.body??'').slice(0,400)}),
     el('div',{class:'pills'},tags.map(t=>el('span',{class:'pill'+(Object.values(SECTION).includes(t)?' section':''),text:t==='Market'?'חנות':t.replace(/_/g,' ')}))),
     el('div',{class:'card-actions'},hitsBtn,...(api==='/api/units'?[contactBtn]:[]))));
+  if(isAdmin) c.append(adminMenuButton(u,api));
   return c;
 }
 function fillGrid(id,list,key,api){
@@ -531,6 +570,8 @@ function loadPosts(){
 /* ---------- Logged-in user (header) ---------- */
 function showUser(user){
   currentUser=user||null;
+  const wasAdmin=isAdmin; isAdmin=!!(user&&user.admin);   // only decides whether to show the menu; the server re-checks
+  if(wasAdmin!==isAdmin) render();
   $('#loginLink').hidden=!!user; $('#signupLink').hidden=!!user; $('#userChip').hidden=!user;
   if(!user) return;
   $('#userName').textContent=user.username;

@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { likeOnce } from "@/lib/likes";
 import { currentUsername } from "@/lib/session";
+import { adminDelete } from "@/lib/admin";
 
 // GET /api/posts -> all posts, newest first (the page expects the key "UID")
 export async function GET() {
@@ -64,4 +65,10 @@ export async function PATCH(request: Request) {
   if (result.status === "already") return Response.json({ error: "already liked" }, { status: 409 });
   if (result.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
   return Response.json({ UID: uid, hits: result.hits });
+}
+
+// DELETE /api/posts  {"UID": 5} -> deletes the post; only for a logged-in admin (checked from the login cookie)
+export async function DELETE(request: Request) {
+  await connection();
+  return adminDelete("post", request);
 }
