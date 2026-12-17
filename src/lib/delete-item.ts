@@ -1,7 +1,6 @@
-import { rm } from "node:fs/promises";
-import path from "node:path";
 import { sql } from "@/lib/db";
 import { currentUid } from "@/lib/session";
+import { deletePhotos } from "@/lib/photos";
 
 // Deleting is allowed for (1) an admin, or (2) the author of the item: the UID in the signed login
 // cookie (see session.ts) must equal the item's author_uid. Both facts (users.admin, item.author_uid)
@@ -34,12 +33,8 @@ export async function deleteItem(kind: "unit" | "post", request: Request): Promi
   if (kind === "unit") await sql`delete from units where uid = ${uid}`;
   else await sql`delete from posts where uid = ${uid}`;
 
-  // Clean up: likes on this item, and (units) its saved photos {UID}_{n}.avif
+  // Clean up: likes on this item and its saved pictures
   await sql`delete from likes where kind = ${kind} and post_uid = ${uid}`;
-  if (kind === "unit") {
-    for (let n = 0; n < 10; n++) {
-      await rm(path.join(process.cwd(), "public", "photos", `${uid}_${n}.avif`), { force: true }).catch(() => {});
-    }
-  }
+  await deletePhotos(kind === "unit" ? "photos" : "post_photos", uid);
   return Response.json({ UID: uid, deleted: true });
 }

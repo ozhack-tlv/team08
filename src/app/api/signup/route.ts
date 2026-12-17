@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { checkEmailExists } from "@/lib/email-check";
 import { hashPassword, validatePassword } from "@/lib/password";
 import { startSession } from "@/lib/session";
+import { saveAvatar } from "@/lib/photos";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const USERNAME_RE = /^[\p{L}\p{N}_]{3,20}$/u; // users.username is varchar(20)
@@ -43,18 +44,14 @@ export async function POST(request: Request) {
   }
 
   // Optional profile picture: resized to 256x256 and stored as a small data URL.
-  let avatar: string | null = null;
+  let avatarImage: Buffer | null = null;
   if (typeof avatarFile !== "string" && avatarFile && avatarFile.size > 0) {
     if (avatarFile.size > MAX_AVATAR_BYTES) {
       return Response.json({ error: "avatar too large" }, { status: 400 });
     }
     try {
-      const jpeg = await sharp(Buffer.from(await avatarFile.arrayBuffer()))
-        .rotate()
-        .resize(256, 256, { fit: "cover" })
-        .jpeg({ quality: 80 })
-        .toBuffer();
-      avatar = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
+      avatarImage = Buffer.from(await avatarFile.arrayBuffer());
+      await sharp(avatarImage).metadata(); // throws if it is not a readable image
     } catch {
       return Response.json({ error: "bad avatar" }, { status: 400 });
     }
@@ -75,9 +72,19 @@ export async function POST(request: Request) {
   try {
     // uid is not listed: the database gives the next number (in order of creation)
     const [created] = await sql`
-      insert into users (username, password_hash, phone, email, avatar)
-      values (${username}, ${hashPassword(password)}, '', ${email}, ${avatar})
+      insert into users (username, password_hash, phone, email)
+      values (${username}, ${hashPassword(password)}, '', ${email})
       returning uid`;
+    // Profile picture: saved as avatars/{UID}.avif (folder created if missing) and users.avatar holds its URL.
+    // If the disk cannot be written (e.g. on the live host) a small JPEG is stored in the database instead.
+    if (avatarImage) {
+      let avatar = await saveAvatar(created.uid as number, avatarImage);
+      if (!avatar) {
+        const jpeg = await sharp(avatarImage).rotate().resize(256, 256, { fit: "cover" }).jpeg({ quality: 80 }).toBuffer();
+        avatar = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
+      }
+      await sql`update users set avatar = ${avatar} where uid = ${created.uid}`;
+    }
     await startSession(created.uid as number); // a new user is logged in right away
     return Response.json({ username, uid: created.uid }, { status: 201 });
   } catch (error) {

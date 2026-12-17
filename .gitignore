@@ -50,3 +50,8 @@ next-env.d.ts
 
 # Team name written by the OZ HACK setup script
 .ozhack-team
+
+# user-uploaded pictures (created at runtime, not part of the code)
+/public/photos/
+/public/post_photos/
+/public/avatars/

@@ -337,12 +337,12 @@ function matchesFilter(tags,label){
   const have=tags.map(norm);
   return [label,...(FILTER_ALIASES[label]||[])].some(l=>have.includes(norm(l)));
 }
-function photoStrip(u){
+function photoStrip(u,folder='photos'){
   const n = Number(u.photo_count)||0;
   if(n<=0) return null;
   const wrap = el('div',{class:'photos'});
   for(let i=0;i<n;i++){
-    const img = el('img',{src:`./photos/${u.UID}_${i}.avif`,alt:`${u.title ?? ''} – תמונה ${i+1}`,loading:'lazy'});
+    const img = el('img',{src:`./${folder}/${u.UID}_${i}.avif`,alt:`${u.title ?? ''} – תמונה ${i+1}`,loading:'lazy'});
     img.addEventListener('error',()=>img.replaceWith(el('div',{class:'fallback',text:'התמונה אינה זמינה'})),{once:true});
     wrap.append(img);
   }
@@ -369,7 +369,9 @@ function cardMenuButton(u,api){
       const r=e.currentTarget.getBoundingClientRect();
       const menu=el('div',{class:'card-menu',role:'menu'},
         el('button',{type:'button',class:'neutral',role:'menuitem',text:'העתקת UID של הכותב',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); copyAuthorUid(u); }}));
-      if(isAdmin||(currentUser&&u.author_uid!=null&&u.author_uid===currentUser.uid)) menu.append(el('button',{type:'button',role:'menuitem',text:'מחיקה',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); deletePost(u,api); }}));
+      const isAuthor=!!(currentUser&&u.author_uid!=null&&u.author_uid===currentUser.uid);
+      if(isAuthor) menu.append(el('button',{type:'button',class:'neutral',role:'menuitem',text:'עריכה',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); openEditForm(u,api); }}));
+      if(isAdmin||isAuthor) menu.append(el('button',{type:'button',role:'menuitem',text:'מחיקה',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); deletePost(u,api); }}));
       menu.style.top=(r.bottom+4)+'px';
       document.body.append(menu);
       const w=menu.offsetWidth;
@@ -393,7 +395,7 @@ function deletePost(u,api){
 function card(u, api='/api/units'){
   const tags = parseTags(u.tags);
   const c = el('article',{class:'card'});
-  const ph = photoStrip(u); if(ph) c.append(ph);
+  const ph = photoStrip(u,api==='/api/posts'?'post_photos':'photos'); if(ph) c.append(ph);
   const hitsLabel=()=>`${u.liked?'אהבתם':'אהבתי'} (${Number(u.hits)||0})`;
   const hitsBtn = el('button',{class:'hits'+(u.liked?' liked':''),type:'button',text:hitsLabel(),
     onclick:()=>{
@@ -499,6 +501,7 @@ $('#search-posts').addEventListener('input',e=>{state.search.posts=e.target.valu
 /* ---------- Dialog / form ---------- */
 const dlg=$('#postDialog'), form=$('#postForm');
 let selectedTags=new Set();
+let editing=null;   // {u, api} while the dialog edits an existing post, otherwise null
 
 function buildTagChips(){
   const box=$('#tagChips'); box.replaceChildren(); selectedTags.clear();
@@ -511,12 +514,11 @@ function buildTagChips(){
       }}));
   });
 }
-// A post on the posts board has no contact details and no photos
+// A post on the posts board has no contact details (but it can have photos)
 function syncSectionFields(){
   const isPost=$('#f-section').value==='לוח_מודעות';
   $('#contactField').hidden=isPost;
   $('#priceField').hidden=$('#f-section').value!=='שיעור_פרטי';
-  $('#photosField').hidden=isPost;
 }
 $('#f-section').addEventListener('change',()=>{ buildTagChips(); syncSectionFields(); });
 
@@ -541,8 +543,36 @@ $('#f-photos').addEventListener('change',e=>{
   $('#photoHint').textContent=n?`נבחרו ${n} תמונות (יישמרו כ-UID_0.avif ... UID_${n-1}.avif)`:'לא נבחרו תמונות';
 });
 
+function setEditMode(on){
+  $('#postDialog h2').textContent=on?'עריכת מודעה':'פרסם מודעה';
+  $('#submitPost').textContent=on?'שמור שינויים':'פרסם';
+  $('#f-section').disabled=on;      // a post cannot move between categories
+  $('.posting-as').closest('.field').hidden=on;
+}
+// Opens the same form as "post an ad", filled with the existing post; submitting updates it (PUT)
+function openEditForm(u,api){
+  if(!currentUser){ toast('יש להתחבר כדי לערוך מודעה'); return; }
+  const isPost=api==='/api/posts';
+  const tags=parseTags(u.tags);
+  const section=isPost?'לוח_מודעות':(Object.values(SECTION).find(x=>tags.includes(x))||'Market');
+  form.reset(); $$('.counter').forEach(c=>c.textContent=c.textContent.replace(/^\d+/,'0')); $('#formError').textContent='';
+  editing={u,api}; setEditMode(true);
+  $('#f-section').value=section; buildTagChips(); syncSectionFields();
+  // chips that match the tags are pressed; the remaining tags go to the "other tags" box
+  const suggested=SUGGESTED_TAGS[section];
+  [...$('#tagChips').children].forEach((chip,i)=>{ if(tags.includes(suggested[i])){ selectedTags.add(suggested[i]); chip.setAttribute('aria-pressed','true'); } });
+  $('#f-tags').value=tags.filter(t=>t!==section&&!suggested.includes(t)).join(', ');
+  $('#f-title').value=u.title??''; $('#f-body').value=u.body??'';
+  if(!isPost){ $('#f-contact').value=u.contact??''; $('#f-price').value=u.price??''; }
+  $$('[data-count]').forEach(i=>{ const c=$(`.counter[data-for="${i.id}"]`); if(c) c.textContent=`${i.value.length}/${i.maxLength}`; });
+  $('#photoHint').textContent='בחירת תמונות חדשות תחליף את התמונות הקיימות. בלי בחירה התמונות לא משתנות';
+  dlg.showModal();
+}
+dlg.addEventListener('close',()=>{ if(editing){ editing=null; setEditMode(false); } });
+
 function openForm(){
   if(!currentUser){ toast('יש להתחבר כדי לפרסם מודעה'); return; }
+  if(editing){ editing=null; setEditMode(false); }
   $('#postingAs').textContent=currentUser.username;
   form.reset(); $$('.counter').forEach(c=>c.textContent=c.textContent.replace(/^\d+/,'0')); $('#formError').textContent=''; buildTagChips(); syncSectionFields(); dlg.showModal(); }
 $('#openForm').addEventListener('click',openForm);
@@ -584,10 +614,14 @@ form.addEventListener('submit',e=>{
   if(isPost){
     const ptags=[...new Set([...selectedTags,...parseTags(extra)])].join(', ');
     setSubmitting(true);
-    fetch('/api/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,body,tags:ptags})})
-      .then(r=>{ if(r.status===401){ throw new Error('login'); } if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(()=>{ dlg.close(); toast('המודעה פורסמה בלוח המודעות'); setView('posts'); return loadPosts(); })
-      .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':'השמירה נכשלה, נסו שוב'; })
+    const pfd=new FormData();
+    pfd.append('title',title); pfd.append('body',body); pfd.append('tags',ptags);
+    [...$('#f-photos').files].forEach(f=>pfd.append('photos',f));
+    if(editing) pfd.append('UID',editing.u.UID);
+    fetch('/api/posts',{method:editing?'PUT':'POST',body:pfd})
+      .then(r=>{ if(r.status===401){ throw new Error('login'); } if(r.status===403){ throw new Error('forbidden'); } if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(()=>{ dlg.close(); toast(editing?'המודעה עודכנה':'המודעה פורסמה בלוח המודעות'); setView('posts'); return loadPosts(); })
+      .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':e.message==='forbidden'?'אפשר לערוך רק מודעות שלך':'השמירה נכשלה, נסו שוב'; })
       .finally(()=>setSubmitting(false));
     return;
   }
@@ -603,17 +637,18 @@ form.addEventListener('submit',e=>{
     contact,                        // delivered alongside the unit
     photos:files.map((file,photoNum)=>({photoNum,file,filename:`{UID}_${photoNum}.avif`}))
   };
-  document.dispatchEvent(new CustomEvent('unit:submitted',{detail:unit}));
+  if(!editing) document.dispatchEvent(new CustomEvent('unit:submitted',{detail:unit}));
   const fd=new FormData();
+  if(editing) fd.append('UID',editing.u.UID);
   fd.append('title',title); fd.append('body',body);
   fd.append('tags',tags); fd.append('contact',contact);
   if(isLesson) fd.append('price',price);
   files.forEach(f=>fd.append('photos',f));
   setSubmitting(true);
-  fetch('/api/units',{method:'POST',body:fd})
-    .then(r=>{ if(r.status===401){ throw new Error('login'); } if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(res=>{ dlg.close(); toast(res.photos_saved<files.length?'המודעה פורסמה, אך התמונות לא נשמרו':'המודעה פורסמה'); return loadUnits(); })
-    .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':'השמירה נכשלה, נסו שוב'; })
+  fetch('/api/units',{method:editing?'PUT':'POST',body:fd})
+    .then(r=>{ if(r.status===401){ throw new Error('login'); } if(r.status===403){ throw new Error('forbidden'); } if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(res=>{ dlg.close(); const lost=res.photos_saved!==null&&res.photos_saved<files.length; toast(lost?(editing?'המודעה עודכנה, אך התמונות לא נשמרו':'המודעה פורסמה, אך התמונות לא נשמרו'):(editing?'המודעה עודכנה':'המודעה פורסמה')); return loadUnits(); })
+    .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':e.message==='forbidden'?'אפשר לערוך רק מודעות שלך':'השמירה נכשלה, נסו שוב'; })
     .finally(()=>setSubmitting(false));
 });
 
