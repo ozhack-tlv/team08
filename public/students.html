@@ -19,6 +19,7 @@ body{margin:0;font-family:'Heebo','Assistant',system-ui,sans-serif;background:va
 button,input,select,textarea{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(205,92,92,.1)}
 .header-in{max-width:1180px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{height:52px;width:52px;border-radius:50%;object-fit:cover;margin-inline-end:-6px;flex:none}
 .brand{font-family:'Roboto Slab',serif;font-size:1.7rem;font-weight:500;color:#000;margin:0;margin-inline-end:auto;direction:ltr;letter-spacing:.2px}
 nav{display:flex;gap:6px}
 nav button{background:none;border:0;padding:9px 16px;border-radius:12px;cursor:pointer;font-weight:700;font-size:1.05rem;color:var(--text)}
@@ -87,10 +88,12 @@ dialog h2{margin:0;color:var(--primary)}
 
 <header>
   <div class="header-in">
+    <img class="logo" src="./logo.jpg" alt="לוגו School Marketplace">
     <h1 class="brand">School Marketplace</h1>
     <nav aria-label="ניווט ראשי">
-      <button data-view="board" aria-current="page">לוח מודעות לימודי</button>
+      <button data-view="board" aria-current="page">posts</button>
       <button data-view="market">חנות</button>
+      <button data-view="posts">לוח מודעות</button>
     </nav>
     <button class="cta" id="openForm">פרסם מודעה</button>
   </div>
@@ -124,6 +127,12 @@ dialog h2{margin:0;color:var(--primary)}
     <div class="filter-row" data-filter="market-cat"><span class="lbl">קטגוריה:</span></div>
     <div class="grid" id="grid-market"></div>
   </section>
+
+  <!-- Page 3: posts board -->
+  <section class="view" id="view-posts" hidden>
+    <input class="search" type="search" id="search-posts" placeholder="חיפוש לפי כותרת, תוכן, מחבר או תגית...">
+    <div class="grid" id="grid-posts"></div>
+  </section>
 </main>
 
 <!-- Post dialog -->
@@ -138,6 +147,7 @@ dialog h2{margin:0;color:var(--primary)}
         <option value="שיעור_פרטי">שיעור פרטי</option>
         <option value="ספרים_וציוד">ספרים וציוד</option>
         <option value="Market">חנות</option>
+        <option value="לוח_מודעות">לוח מודעות</option>
       </select>
     </div>
 
@@ -167,12 +177,12 @@ dialog h2{margin:0;color:var(--primary)}
       <span class="hint">התגיות נשמרות כמחרוזת אחת מופרדת בפסיקים.</span>
     </div>
 
-    <div class="field">
+    <div class="field" id="contactField">
       <label for="f-contact">פרטי קשר (אימייל או טלפון)</label>
       <input id="f-contact" maxlength="55" placeholder="name@example.com / 050-1234567" autocomplete="off" required>
     </div>
 
-    <div class="field">
+    <div class="field" id="photosField">
       <label for="f-photos">תמונות</label>
       <input id="f-photos" type="file" multiple accept=".avif,image/avif,image/*">
       <span class="hint" id="photoHint">לא נבחרו תמונות</span>
@@ -197,18 +207,20 @@ const FILTERS = {
   'lessons-subject': ['הכל','מתמטיקה','אנגלית','לשון','פיזיקה','מדעי המחשב','היסטוריה'],
   'lessons-comp':    ['הכל','מחיר סמלי','מעורבות חברתית'],
   'books-type':      ['הכל','מכירה','מסירה בחינם','החלפה'],
-  'books-grade':     ['הכל',"כיתה ז'","כיתה ח'","כיתה ט'","כיתה י'",'מתמטיקה','אנגלית','מחשבון'],
+  'books-grade':     ['הכל',"כיתה ז'","כיתה ח'","כיתה ט'","כיתה י'",'כיתה י"א','כיתה י"ב','מתמטיקה','אנגלית','מחשבון'],
   'market-cat':      ['הכל','תלבושת בית ספר','אלקטרוניקה','תיקים ואביזרים','יד שנייה','אחר']
 };
 const SUGGESTED_TAGS = {
   'שיעור_פרטי': ['מתמטיקה','אנגלית','לשון','פיזיקה','מדעי_המחשב','היסטוריה','מחיר_סמלי','מעורבות_חברתית'],
-  'ספרים_וציוד': ['מכירה','מסירה_בחינם','החלפה',"כיתה_ז'","כיתה_ח'","כיתה_ט'","כיתה_י'",'מתמטיקה','אנגלית','מחשבון'],
-  'Market': ['תלבושת_בית_ספר','אלקטרוניקה','תיקים_ואביזרים','יד_שנייה','אחר']
+  'ספרים_וציוד': ['מכירה','מסירה_בחינם','החלפה',"כיתה_ז'","כיתה_ח'","כיתה_ט'","כיתה_י'",'כיתה_י"א','כיתה_י"ב','מתמטיקה','אנגלית','מחשבון'],
+  'Market': ['תלבושת_בית_ספר','אלקטרוניקה','תיקים_ואביזרים','יד_שנייה','אחר'],
+  'לוח_מודעות': ['הודעה','אירוע','אבידות_ומציאות','שאלה']
 };
 const EMPTY_MSG = {
   lessons:'אין כרגע מודעות שיעורים פרטיים להצגה – ממתין לנתונים ממסד הנתונים',
   books:'אין כרגע מודעות ספרים וציוד להצגה – ממתין לנתונים ממסד הנתונים',
-  market:'אין כרגע מוצרים בחנות להצגה – ממתין לנתונים ממסד הנתונים'
+  market:'אין כרגע מוצרים בחנות להצגה – ממתין לנתונים ממסד הנתונים',
+  posts:'אין כרגע מודעות בלוח המודעות להצגה'
 };
 const BAD_NAME = /[^\p{L}\s'".\-]/gu;          // letters only (Hebrew / English)
 const BAD_TAGS = /[^\p{L}\p{N}\s_,'"\-]/gu;    // letters, digits, _ , -
@@ -224,10 +236,11 @@ function validContact(v){
 
 /* ---------- State ---------- */
 let units = [];                       // rows from the `units` table
+let posts = [];                       // rows from the `posts` table
 const state = {
   view:'board', tab:'lessons',
   filters:{ 'lessons-subject':'הכל','lessons-comp':'הכל','books-type':'הכל','books-grade':'הכל','market-cat':'הכל' },
-  search:{ board:'', market:'' }
+  search:{ board:'', market:'', posts:'' }
 };
 
 /* ---------- Helpers ---------- */
@@ -289,13 +302,20 @@ function photoStrip(u){
   }
   return wrap;
 }
-function card(u){
+function card(u, api='/api/units'){
   const tags = parseTags(u.tags);
   const c = el('article',{class:'card'});
   const ph = photoStrip(u); if(ph) c.append(ph);
   const hitsBtn = el('button',{class:'hits',type:'button',text:`אהבתי (${Number(u.hits)||0})`,
-    onclick:()=>{ u.hits=(Number(u.hits)||0)+1; hitsBtn.textContent=`אהבתי (${u.hits})`;
-      document.dispatchEvent(new CustomEvent('unit:hit',{detail:{UID:u.UID,hits:u.hits}})); }});
+    onclick:()=>{
+      const before=Number(u.hits)||0;
+      u.hits=before+1; hitsBtn.textContent=`אהבתי (${u.hits})`;   // update the screen at once
+      document.dispatchEvent(new CustomEvent('unit:hit',{detail:{UID:u.UID,hits:u.hits}}));
+      fetch(api,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({UID:u.UID})})
+        .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+        .then(res=>{ u.hits=res.hits; hitsBtn.textContent=`אהבתי (${u.hits})`; })   // real number from the database
+        .catch(()=>{ u.hits=before; hitsBtn.textContent=`אהבתי (${before})`; toast('לא הצלחנו לשמור את הלייק, נסו שוב'); });
+    }});
   const contactBtn = el('button',{class:'contact',type:'button',text:'צור קשר',
     onclick:()=>{ document.dispatchEvent(new CustomEvent('unit:contact',{detail:{UID:u.UID,author:u.author}}));
       if(u.contact) toast(`ליצירת קשר: ${u.contact}`); else toast('פרטי הקשר יישלפו ממסד הנתונים'); }});
@@ -304,16 +324,16 @@ function card(u){
     el('div',{class:'meta'},el('span',{text:String(u.author??'').slice(0,35)}),el('span',{text:formatDate(u.date)})),
     el('p',{text:String(u.body??'').slice(0,400)}),
     el('div',{class:'pills'},tags.map(t=>el('span',{class:'pill'+(Object.values(SECTION).includes(t)?' section':''),text:t==='Market'?'חנות':t.replace(/_/g,' ')}))),
-    el('div',{class:'card-actions'},hitsBtn,contactBtn)));
+    el('div',{class:'card-actions'},hitsBtn,...(api==='/api/units'?[contactBtn]:[]))));
   return c;
 }
-function fillGrid(id,list,key){
+function fillGrid(id,list,key,api){
   const g=$(id); g.replaceChildren();
   if(!list.length){
     g.append(el('div',{class:'empty'},el('span',{text:EMPTY_MSG[key]})));
     return;
   }
-  list.forEach(u=>g.append(card(u)));
+  list.forEach(u=>g.append(card(u,api)));
 }
 function render(){
   const bySection = s => units.filter(u=>parseTags(u.tags).includes(s));
@@ -333,6 +353,8 @@ function render(){
   fillGrid('#grid-market', bySection(SECTION.market).filter(u=>
     matchesSearch(u,qM)&&matchesFilter(parseTags(u.tags),F['market-cat'])
   ),'market');
+
+  fillGrid('#grid-posts', posts.filter(u=>matchesSearch(u,state.search.posts.trim())),'posts','/api/posts');
 }
 
 /** Public: accepts rows of the `units` table and re-renders. */
@@ -342,12 +364,15 @@ function renderUnits(arr){
 }
 window.renderUnits = renderUnits;
 window.loadUnitsFromDB = rows => renderUnits(rows);
+/** Public: accepts rows of the `posts` table and re-renders. */
+window.loadPostsFromDB = rows => { posts = Array.isArray(rows) ? rows.slice() : []; render(); };
 
 /* ---------- Navigation ---------- */
 function setView(v){
   state.view=v;
   $('#view-board').hidden = v!=='board';
   $('#view-market').hidden = v!=='market';
+  $('#view-posts').hidden = v!=='posts';
   $$('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.view===v));
   $$('nav button').forEach(b=>{ if(b.dataset.view===v) b.setAttribute('aria-current','page'); });
 }
@@ -360,6 +385,7 @@ $$('.tab').forEach(t=>t.addEventListener('click',()=>{
 }));
 $('#search-board').addEventListener('input',e=>{state.search.board=e.target.value;render();});
 $('#search-market').addEventListener('input',e=>{state.search.market=e.target.value;render();});
+$('#search-posts').addEventListener('input',e=>{state.search.posts=e.target.value;render();});
 
 /* ---------- Dialog / form ---------- */
 const dlg=$('#postDialog'), form=$('#postForm');
@@ -376,7 +402,13 @@ function buildTagChips(){
       }}));
   });
 }
-$('#f-section').addEventListener('change',buildTagChips);
+// A post on the posts board has no contact details and no photos
+function syncSectionFields(){
+  const isPost=$('#f-section').value==='לוח_מודעות';
+  $('#contactField').hidden=isPost;
+  $('#photosField').hidden=isPost;
+}
+$('#f-section').addEventListener('change',()=>{ buildTagChips(); syncSectionFields(); });
 
 // Text direction follows the content (Hebrew or English)
 $$('.field input:not([type=file]),.field textarea').forEach(i=>i.setAttribute('dir','auto'));
@@ -399,7 +431,7 @@ $('#f-photos').addEventListener('change',e=>{
   $('#photoHint').textContent=n?`נבחרו ${n} תמונות (יישמרו כ-UID_0.avif ... UID_${n-1}.avif)`:'לא נבחרו תמונות';
 });
 
-function openForm(){ form.reset(); $$('.counter').forEach(c=>c.textContent=c.textContent.replace(/^\d+/,'0')); $('#formError').textContent=''; buildTagChips(); dlg.showModal(); }
+function openForm(){ form.reset(); $$('.counter').forEach(c=>c.textContent=c.textContent.replace(/^\d+/,'0')); $('#formError').textContent=''; buildTagChips(); syncSectionFields(); dlg.showModal(); }
 $('#openForm').addEventListener('click',openForm);
 $('#cancelForm').addEventListener('click',()=>dlg.close());
 
@@ -410,13 +442,24 @@ form.addEventListener('submit',e=>{
         body=$('#f-body').value.trim(), contact=$('#f-contact').value.trim(),
         extra=$('#f-tags').value;
 
-  if(!author||!title||!body||!contact){ err.textContent='יש למלא את כל שדות החובה'; return; }
+  const section=$('#f-section').value;
+  const isPost=section==='לוח_מודעות';
+
+  if(!author||!title||!body||(!isPost&&!contact)){ err.textContent='יש למלא את כל שדות החובה'; return; }
   if(author.search(BAD_NAME)!==-1){ err.textContent=LETTERS_ERR; return; }
   if(extra.search(BAD_TAGS)!==-1){ err.textContent=TAGS_ERR; return; }
-  if(!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
+  if(!isPost&&!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
   if(author.length>35||title.length>45||body.length>400||contact.length>55){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
 
-  const section=$('#f-section').value;
+  if(isPost){
+    const ptags=[...new Set([...selectedTags,...parseTags(extra)])].join(', ');
+    fetch('/api/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({author,title,body,tags:ptags})})
+      .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(()=>{ dlg.close(); toast('המודעה פורסמה בלוח המודעות'); setView('posts'); return loadPosts(); })
+      .catch(()=>{ err.textContent='השמירה נכשלה, נסו שוב'; });
+    return;
+  }
+
   const all=[section,...selectedTags,...parseTags(extra)];
   const tags=[...new Set(all)].join(', ');
   const files=[...$('#f-photos').files];
@@ -443,10 +486,15 @@ function loadUnits(){
   return fetch('/api/units',{cache:'no-store'}).then(r=>r.json()).then(renderUnits).catch(()=>{});
 }
 
+function loadPosts(){
+  return fetch('/api/posts',{cache:'no-store'}).then(r=>r.json()).then(rows=>window.loadPostsFromDB(rows)).catch(()=>{});
+}
+
 /* ---------- Init ---------- */
 buildFilters();
 render();
 loadUnits();
+loadPosts();
 })();
 </script>
 </body>
