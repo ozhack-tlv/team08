@@ -3,79 +3,82 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>תלמידים למען תלמידים</title>
+<title>School Marketplace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Roboto+Slab:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f4f6fb;--card:#fff;--border:#e2e6f0;--text:#1e2433;--muted:#667085;
-  --primary:#3b3fd8;--primary-dark:#2c2fb0;--primary-soft:#eceeff;
-  --teal:#0f9d94;--teal-soft:#dff6f3;--amber:#b7791f;--amber-soft:#fdf1d6;--danger:#c0392b;
-  --radius:14px;--shadow:0 1px 3px rgba(20,30,60,.07),0 6px 18px rgba(20,30,60,.05);
+  --bg:#ffffff;--card:#ffffff;--border:#f0d4d4;--text:#111;--muted:#4a2c2c;
+  --primary:#CD5C5C;--primary-dark:#a64444;--primary-soft:#fbeaea;
+  --teal:#a64444;--teal-soft:#fbeaea;--amber:#7d2f2f;--amber-soft:#f5d3d3;--danger:#b3261e;
+  --radius:6px;--shadow:0 1px 3px rgba(205,92,92,.08),0 6px 18px rgba(205,92,92,.07);
 }
 *{box-sizing:border-box}
 body{margin:0;font-family:'Heebo','Assistant',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
 button,input,select,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(20,30,60,.05)}
+header{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(205,92,92,.1)}
 .header-in{max-width:1180px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.brand{font-size:1.35rem;font-weight:800;color:var(--primary);margin:0;margin-inline-end:auto}
+.brand{font-family:'Roboto Slab',serif;font-size:1.7rem;font-weight:500;color:#000;margin:0;margin-inline-end:auto;direction:ltr;letter-spacing:.2px}
 nav{display:flex;gap:6px}
-nav button{background:none;border:0;padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:500;color:var(--muted)}
-nav button:hover{background:var(--primary-soft)}
+nav button{background:none;border:0;padding:9px 16px;border-radius:12px;cursor:pointer;font-weight:700;font-size:1.05rem;color:var(--text)}
+nav button{transition:background .15s,color .15s,border-color .15s}
+nav button:hover{background:var(--primary);color:#fff}
 nav button[aria-current="page"]{background:var(--primary-soft);color:var(--primary);font-weight:700}
-.cta{background:var(--primary);color:#fff;border:0;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(59,63,216,.35)}
+.cta{background:var(--primary);color:#fff;border:0;padding:10px 20px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(205,92,92,.35)}
 .cta:hover{background:var(--primary-dark)}
 main{max-width:1180px;margin:auto;padding:24px 20px 60px}
 .view[hidden]{display:none}
-.search{width:100%;padding:13px 16px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:var(--shadow);margin-bottom:18px}
+.search{width:100%;padding:13px 16px;border:1px solid var(--border);border-radius:4px;background:var(--card);box-shadow:var(--shadow);margin-bottom:18px}
 .search:focus,.field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--primary);outline-offset:1px}
 .tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:2px solid var(--border)}
-.tab{background:none;border:0;padding:11px 20px;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab{background:none;border:0;padding:11px 20px;cursor:pointer;font-weight:700;font-size:1.1rem;color:var(--text);border-bottom:3px solid transparent;margin-bottom:-2px}
 .tab[aria-selected="true"]{color:var(--primary);border-bottom-color:var(--primary)}
 .filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.filter-row .lbl{font-weight:700;font-size:.9rem;color:var(--muted);min-width:70px}
-.chip{border:1px solid var(--border);background:var(--card);padding:6px 14px;border-radius:999px;cursor:pointer;font-size:.9rem}
-.chip:hover{border-color:var(--primary)}
+.filter-row .lbl{font-family:'Heebo','Assistant',system-ui,sans-serif;font-weight:700;font-size:1.05rem;color:var(--primary-dark);min-width:70px}
+.chip{border:1px solid var(--border);background:var(--card);padding:6px 14px;border-radius:12px;cursor:pointer;font-size:1rem;font-weight:500}
+.chip{transition:background .15s,color .15s,border-color .15s}
+.chip:hover{background:var(--primary);border-color:var(--primary);color:#fff}
+.tab:hover{color:var(--primary-dark);background:var(--primary-soft)}
+.btn-sec:hover{background:var(--primary-soft);border-color:var(--primary)}
+.card-actions .contact:hover{background:var(--primary-dark);border-color:var(--primary-dark)}
 .chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;margin-top:20px}
-.empty{grid-column:1/-1;text-align:center;padding:48px 20px;background:var(--card);border:2px dashed var(--border);border-radius:var(--radius);color:var(--muted)}
-.empty .ico{font-size:2.2rem;display:block;margin-bottom:6px}
+.empty{grid-column:1/-1;text-align:center;padding:48px 20px;background:var(--primary-soft);border:2px dashed var(--primary);border-radius:var(--radius);color:var(--primary-dark);font-weight:500}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
-.photos{display:flex;gap:4px;overflow-x:auto;background:#eef0f7;scroll-snap-type:x mandatory}
+.photos{display:flex;gap:4px;overflow-x:auto;background:#fbeaea;scroll-snap-type:x mandatory}
 .photos img{height:170px;min-width:100%;object-fit:cover;scroll-snap-align:start}
-.photos .fallback{height:170px;min-width:100%;display:grid;place-items:center;color:var(--muted);font-size:.85rem;background:repeating-linear-gradient(45deg,#eef0f7,#eef0f7 10px,#e6e9f3 10px,#e6e9f3 20px);scroll-snap-align:start}
+.photos .fallback{height:170px;min-width:100%;display:grid;place-items:center;color:var(--muted);font-size:.85rem;background:repeating-linear-gradient(45deg,#fbeaea,#fbeaea 10px,#f5d9d9 10px,#f5d9d9 20px);scroll-snap-align:start}
 .card-body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
-.card h3{margin:0;font-size:1.08rem;word-break:break-word}
-.card p{margin:0;color:#3d4560;font-size:.93rem;white-space:pre-wrap;word-break:break-word}
-.meta{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);gap:8px}
+.card h3{margin:0;font-size:1.25rem;font-weight:800;word-break:break-word}
+.card p{margin:0;color:#111;font-size:1rem;white-space:pre-wrap;word-break:break-word}
+.meta{display:flex;justify-content:space-between;font-size:.9rem;font-weight:500;color:var(--muted);gap:8px}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
-.pill{font-size:.76rem;padding:3px 10px;border-radius:999px;background:var(--teal-soft);color:var(--teal);font-weight:500}
+.pill{font-size:.85rem;padding:3px 10px;border-radius:3px;background:var(--teal-soft);color:var(--teal);font-weight:700}
 .pill:nth-child(even){background:var(--amber-soft);color:var(--amber)}
 .pill.section{background:var(--primary-soft);color:var(--primary);font-weight:700}
 .card-actions{display:flex;gap:8px;margin-top:auto;padding-top:8px}
-.card-actions button{flex:1;padding:8px;border-radius:9px;cursor:pointer;border:1px solid var(--border);background:var(--card);font-weight:500}
+.card-actions button{flex:1;padding:8px;border-radius:12px;cursor:pointer;border:1px solid var(--border);background:var(--card);font-weight:500}
 .card-actions .contact{background:var(--primary);border-color:var(--primary);color:#fff}
-.card-actions .hits:hover{background:var(--primary-soft)}
+.card-actions .hits:hover{background:var(--primary);border-color:var(--primary);color:#fff}
 /* dialog */
-dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(10,15,40,.35);max-height:92vh}
+dialog{border:0;border-radius:6px;padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(10,30,60,.35);max-height:92vh}
 dialog::backdrop{background:rgba(20,25,50,.5)}
 dialog form{padding:22px;display:flex;flex-direction:column;gap:14px}
 dialog h2{margin:0;color:var(--primary)}
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-weight:600;font-size:.9rem}
-.field input,.field textarea,.field select{padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;direction:ltr;text-align:left}
-.field select{direction:rtl;text-align:right}
+.field input,.field textarea,.field select{padding:10px 12px;border:1px solid var(--border);border-radius:3px;background:var(--card);text-align:start}
 .field textarea{min-height:110px;resize:vertical}
 .counter{font-size:.78rem;color:var(--muted);align-self:flex-end}
 .hint{font-size:.78rem;color:var(--muted)}
 .error{color:var(--danger);font-size:.82rem;min-height:1em}
-.form-error{background:#fdecea;border-radius:10px;padding:10px 12px}
+.form-error{background:#fdecea;border-radius:3px;padding:10px 12px}
 .form-error:empty{display:none}
 .tag-chips{display:flex;flex-wrap:wrap;gap:6px}
 .dlg-actions{display:flex;gap:10px;justify-content:flex-start}
-.btn-sec{background:#fff;border:1px solid var(--border);padding:10px 18px;border-radius:10px;cursor:pointer}
-.toast{position:fixed;bottom:22px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#1e2433;color:#fff;padding:11px 20px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none;z-index:100}
+.btn-sec{background:var(--card);border:1px solid var(--border);padding:10px 18px;border-radius:12px;cursor:pointer}
+.toast{position:fixed;bottom:22px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#a64444;color:#fff;padding:11px 20px;border-radius:3px;opacity:0;transition:.3s;pointer-events:none;z-index:100}
 .toast.show{opacity:1}
 @media(max-width:600px){.brand{font-size:1.1rem}.cta{width:100%}}
 </style>
@@ -84,10 +87,10 @@ dialog h2{margin:0;color:var(--primary)}
 
 <header>
   <div class="header-in">
-    <h1 class="brand">תלמידים למען תלמידים</h1>
+    <h1 class="brand">School Marketplace</h1>
     <nav aria-label="ניווט ראשי">
       <button data-view="board" aria-current="page">לוח מודעות לימודי</button>
-      <button data-view="market">Market</button>
+      <button data-view="market">חנות</button>
     </nav>
     <button class="cta" id="openForm">פרסם מודעה</button>
   </div>
@@ -134,25 +137,25 @@ dialog h2{margin:0;color:var(--primary)}
       <select id="f-section" required>
         <option value="שיעור_פרטי">שיעור פרטי</option>
         <option value="ספרים_וציוד">ספרים וציוד</option>
-        <option value="Market">Market</option>
+        <option value="Market">חנות</option>
       </select>
     </div>
 
     <div class="field">
       <label for="f-author">שם (author)</label>
-      <input id="f-author" maxlength="35" data-ascii autocomplete="off" required>
+      <input id="f-author" maxlength="35" data-allow="name" autocomplete="off" required>
       <span class="counter" data-for="f-author">0/35</span>
     </div>
 
     <div class="field">
       <label for="f-title">כותרת (title)</label>
-      <input id="f-title" maxlength="45" data-ascii autocomplete="off" required>
+      <input id="f-title" maxlength="45" data-count autocomplete="off" required>
       <span class="counter" data-for="f-title">0/45</span>
     </div>
 
     <div class="field">
       <label for="f-body">תוכן (body)</label>
-      <textarea id="f-body" maxlength="400" data-ascii required></textarea>
+      <textarea id="f-body" maxlength="400" data-count required></textarea>
       <span class="counter" data-for="f-body">0/400</span>
     </div>
 
@@ -160,13 +163,13 @@ dialog h2{margin:0;color:var(--primary)}
       <label>תגיות מוצעות</label>
       <div class="tag-chips" id="tagChips"></div>
       <label for="f-tags">תגיות נוספות (מופרדות בפסיק)</label>
-      <input id="f-tags" data-ascii placeholder="math, grade_9" autocomplete="off">
-      <span class="hint">הקלדה ידנית: ASCII בלבד. התגיות נשמרות כמחרוזת אחת מופרדת בפסיקים.</span>
+      <input id="f-tags" data-allow="tags" placeholder="מתמטיקה, כיתה_ט" autocomplete="off">
+      <span class="hint">התגיות נשמרות כמחרוזת אחת מופרדת בפסיקים.</span>
     </div>
 
     <div class="field">
-      <label for="f-contact">פרטי קשר</label>
-      <input id="f-contact" data-ascii placeholder="email / phone" autocomplete="off" required>
+      <label for="f-contact">פרטי קשר (אימייל או טלפון)</label>
+      <input id="f-contact" placeholder="name@example.com / 050-1234567" autocomplete="off" required>
     </div>
 
     <div class="field">
@@ -205,10 +208,19 @@ const SUGGESTED_TAGS = {
 const EMPTY_MSG = {
   lessons:'אין כרגע מודעות שיעורים פרטיים להצגה – ממתין לנתונים ממסד הנתונים',
   books:'אין כרגע מודעות ספרים וציוד להצגה – ממתין לנתונים ממסד הנתונים',
-  market:'אין כרגע מוצרים ב-Market להצגה – ממתין לנתונים ממסד הנתונים'
+  market:'אין כרגע מוצרים בחנות להצגה – ממתין לנתונים ממסד הנתונים'
 };
-const NON_ASCII = /[^\x00-\x7F]/g;
-const ASCII_ERR = 'ניתן להזין תווי ASCII בלבד';
+const BAD_NAME = /[^\p{L}\s'".\-]/gu;          // letters only (Hebrew / English)
+const BAD_TAGS = /[^\p{L}\p{N}\s_,'"\-]/gu;    // letters, digits, _ , -
+const LETTERS_ERR = 'מותר רק אותיות';
+const TAGS_ERR = 'בתגיות מותר רק אותיות ומספרים';
+const CONTACT_ERR = 'יש להזין כתובת אימייל או מספר טלפון תקינים';
+function validContact(v){
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return true;
+  if(!/^[+\d\s\-()]+$/.test(v)) return false;
+  const n = v.replace(/[\s\-()]/g,'').replace(/^\+?972/,'0');
+  return /^05\d{8}$/.test(n) || /^07\d{8}$/.test(n) || /^0[23489]\d{7}$/.test(n);
+}
 
 /* ---------- State ---------- */
 let units = [];                       // rows from the `units` table
@@ -281,8 +293,8 @@ function card(u){
   const tags = parseTags(u.tags);
   const c = el('article',{class:'card'});
   const ph = photoStrip(u); if(ph) c.append(ph);
-  const hitsBtn = el('button',{class:'hits',type:'button',text:`👍 ${Number(u.hits)||0}`,
-    onclick:()=>{ u.hits=(Number(u.hits)||0)+1; hitsBtn.textContent=`👍 ${u.hits}`;
+  const hitsBtn = el('button',{class:'hits',type:'button',text:`אהבתי (${Number(u.hits)||0})`,
+    onclick:()=>{ u.hits=(Number(u.hits)||0)+1; hitsBtn.textContent=`אהבתי (${u.hits})`;
       document.dispatchEvent(new CustomEvent('unit:hit',{detail:{UID:u.UID,hits:u.hits}})); }});
   const contactBtn = el('button',{class:'contact',type:'button',text:'צור קשר',
     onclick:()=>{ document.dispatchEvent(new CustomEvent('unit:contact',{detail:{UID:u.UID,author:u.author}}));
@@ -291,14 +303,14 @@ function card(u){
     el('h3',{text:String(u.title??'').slice(0,45)}),
     el('div',{class:'meta'},el('span',{text:String(u.author??'').slice(0,35)}),el('span',{text:formatDate(u.date)})),
     el('p',{text:String(u.body??'').slice(0,400)}),
-    el('div',{class:'pills'},tags.map(t=>el('span',{class:'pill'+(Object.values(SECTION).includes(t)?' section':''),text:t.replace(/_/g,' ')}))),
+    el('div',{class:'pills'},tags.map(t=>el('span',{class:'pill'+(Object.values(SECTION).includes(t)?' section':''),text:t==='Market'?'חנות':t.replace(/_/g,' ')}))),
     el('div',{class:'card-actions'},hitsBtn,contactBtn)));
   return c;
 }
 function fillGrid(id,list,key){
   const g=$(id); g.replaceChildren();
   if(!list.length){
-    g.append(el('div',{class:'empty'},el('span',{class:'ico',text:'📭'}),el('span',{text:EMPTY_MSG[key]})));
+    g.append(el('div',{class:'empty'},el('span',{text:EMPTY_MSG[key]})));
     return;
   }
   list.forEach(u=>g.append(card(u)));
@@ -366,14 +378,18 @@ function buildTagChips(){
 }
 $('#f-section').addEventListener('change',buildTagChips);
 
-// ASCII-only filtering (typing + paste) and live counters
-$$('[data-ascii]').forEach(inp=>{
+// Text direction follows the content (Hebrew or English)
+$$('.field input:not([type=file]),.field textarea').forEach(i=>i.setAttribute('dir','auto'));
+
+// Live character filtering (typing + paste) and live counters
+const LIVE_RULES = { name:[BAD_NAME,LETTERS_ERR], tags:[BAD_TAGS,TAGS_ERR] };
+$$('[data-allow],[data-count]').forEach(inp=>{
   inp.addEventListener('input',()=>{
-    if(NON_ASCII.test(inp.value)){
-      inp.value=inp.value.replace(NON_ASCII,'');
-      $('#formError').textContent=ASCII_ERR;
+    const rule=LIVE_RULES[inp.dataset.allow];
+    if(rule && inp.value.search(rule[0])!==-1){
+      inp.value=inp.value.replace(rule[0],'');
+      $('#formError').textContent=rule[1];
     }
-    NON_ASCII.lastIndex=0;
     const c=$(`.counter[data-for="${inp.id}"]`);
     if(c) c.textContent=`${inp.value.length}/${inp.maxLength}`;
   });
@@ -394,10 +410,10 @@ form.addEventListener('submit',e=>{
         body=$('#f-body').value.trim(), contact=$('#f-contact').value.trim(),
         extra=$('#f-tags').value;
 
-  for(const v of [author,title,body,contact,extra]){
-    if(/[^\x00-\x7F]/.test(v)){ err.textContent=ASCII_ERR; return; }
-  }
   if(!author||!title||!body||!contact){ err.textContent='יש למלא את כל שדות החובה'; return; }
+  if(author.search(BAD_NAME)!==-1){ err.textContent=LETTERS_ERR; return; }
+  if(extra.search(BAD_TAGS)!==-1){ err.textContent=TAGS_ERR; return; }
+  if(!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
   if(author.length>35||title.length>45||body.length>400){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
 
   const section=$('#f-section').value;
