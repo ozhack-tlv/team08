@@ -1,0 +1,84 @@
+import { connection } from "next/server";
+import sharp from "sharp";
+import { sql } from "@/lib/db";
+import { hashPassword, validatePassword } from "@/lib/password";
+import { startSession } from "@/lib/session";
+
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const USERNAME_RE = /^[\p{L}\p{N}_]{3,20}$/u; // users.username is varchar(20)
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+// POST /api/signup (multipart form: username, email, password, avatar?) -> create a user
+export async function POST(request: Request) {
+  await connection();
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return Response.json({ error: "bad form" }, { status: 400 });
+  }
+  const str = (k: string) => {
+    const v = form.get(k);
+    return typeof v === "string" ? v.trim() : "";
+  };
+  const username = str("username");
+  const email = str("email");
+  const rawPassword = form.get("password");
+  const password = typeof rawPassword === "string" ? rawPassword : "";
+  const avatarFile = form.get("avatar");
+
+  if (!username || !email || !password) {
+    return Response.json({ error: "missing fields" }, { status: 400 });
+  }
+  if (!USERNAME_RE.test(username)) {
+    return Response.json({ error: "bad username" }, { status: 400 });
+  }
+  if (email.length > 255 || !EMAIL_RE.test(email)) {
+    return Response.json({ error: "bad email" }, { status: 400 });
+  }
+  const passwordError = validatePassword(password);
+  if (passwordError) {
+    return Response.json({ error: "bad password", message: passwordError }, { status: 400 });
+  }
+
+  // Optional profile picture: resized to 256x256 and stored as a small data URL.
+  let avatar: string | null = null;
+  if (typeof avatarFile !== "string" && avatarFile && avatarFile.size > 0) {
+    if (avatarFile.size > MAX_AVATAR_BYTES) {
+      return Response.json({ error: "avatar too large" }, { status: 400 });
+    }
+    try {
+      const jpeg = await sharp(Buffer.from(await avatarFile.arrayBuffer()))
+        .rotate()
+        .resize(256, 256, { fit: "cover" })
+        .jpeg({ quality: 80 })
+        .toBuffer();
+      avatar = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
+    } catch {
+      return Response.json({ error: "bad avatar" }, { status: 400 });
+    }
+  }
+
+  const taken = await sql`
+    select
+      exists(select 1 from users where lower(username) = lower(${username})) as username_taken,
+      exists(select 1 from users where lower(email) = lower(${email})) as email_taken`;
+  if (taken[0].username_taken) return Response.json({ error: "username taken" }, { status: 409 });
+  if (taken[0].email_taken) return Response.json({ error: "email taken" }, { status: 409 });
+
+  // users.phone is required by the table but the sign-up form does not ask for it.
+  try {
+    await sql`
+      insert into users (username, password_hash, phone, email, avatar)
+      values (${username}, ${hashPassword(password)}, '', ${email}, ${avatar})`;
+    await startSession(username); // a new user is logged in right away
+    return Response.json({ username }, { status: 201 });
+  } catch (error) {
+    // Two people signing up with the same name at the same moment (username is the primary key)
+    if ((error as { code?: string }).code === "23505") {
+      return Response.json({ error: "username taken" }, { status: 409 });
+    }
+    console.error("signup failed:", error);
+    return Response.json({ error: "server error" }, { status: 500 });
+  }
+}

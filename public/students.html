@@ -6,27 +6,35 @@
 <title>School Marketplace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Roboto+Slab:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Oswald:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#ffffff;--card:#ffffff;--border:#f0d4d4;--text:#111;--muted:#4a2c2c;
-  --primary:#CD5C5C;--primary-dark:#a64444;--primary-soft:#fbeaea;
-  --teal:#a64444;--teal-soft:#fbeaea;--amber:#7d2f2f;--amber-soft:#f5d3d3;--danger:#b3261e;
-  --radius:6px;--shadow:0 1px 3px rgba(205,92,92,.08),0 6px 18px rgba(205,92,92,.07);
+  --bg:#ffffff;--card:#ffffff;--border:#f1d3d3;--text:#111;--muted:#4a2a2a;
+  --primary:#C94646;--primary-dark:#9b2c2c;--primary-soft:#fbe9e9;
+  --teal:#9b2c2c;--teal-soft:#fbe9e9;--amber:#6f1f1f;--amber-soft:#f6d2d2;--danger:#8c1d18;
+  --radius:6px;--shadow:0 1px 3px rgba(201,70,70,.1),0 6px 18px rgba(201,70,70,.08);
 }
 *{box-sizing:border-box}
 body{margin:0;font-family:'Heebo','Assistant',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
 button,input,select,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(205,92,92,.1)}
+header{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:5px solid var(--primary-dark);box-shadow:0 2px 10px rgba(201,70,70,.1)}
 .header-in{max-width:1180px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.signup-link{color:var(--text);font-weight:700;font-size:1.05rem;text-decoration:none;padding:9px 16px;border-radius:12px;transition:background .15s,color .15s}
+.signup-link:hover{background:var(--primary);color:#fff}
+.auth{display:flex;align-items:center;gap:4px}
+.logout{background:none;border:0;cursor:pointer}
+.user-chip{display:flex;align-items:center;gap:8px;font-weight:700}
+.user-chip[hidden]{display:none}
+.user-avatar{width:38px;height:38px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;overflow:hidden;font-weight:800;flex:none}
+.user-avatar img{width:100%;height:100%;object-fit:cover}
 .logo{height:52px;width:52px;border-radius:50%;object-fit:cover;margin-inline-end:-6px;flex:none}
-.brand{font-family:'Roboto Slab',serif;font-size:1.7rem;font-weight:500;color:#000;margin:0;margin-inline-end:auto;direction:ltr;letter-spacing:.2px}
+.brand{font-family:'Oswald',sans-serif;font-size:1.7rem;font-weight:700;color:#000;margin:0;margin-inline-end:auto;direction:ltr;letter-spacing:.2px}
 nav{display:flex;gap:6px}
 nav button{background:none;border:0;padding:9px 16px;border-radius:12px;cursor:pointer;font-weight:700;font-size:1.05rem;color:var(--text)}
 nav button{transition:background .15s,color .15s,border-color .15s}
 nav button:hover{background:var(--primary);color:#fff}
 nav button[aria-current="page"]{background:var(--primary-soft);color:var(--primary);font-weight:700}
-.cta{background:var(--primary);color:#fff;border:0;padding:10px 20px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(205,92,92,.35)}
+.cta{background:var(--primary);color:#fff;border:0;padding:10px 20px;border-radius:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(201,70,70,.35)}
 .cta:hover{background:var(--primary-dark)}
 main{max-width:1180px;margin:auto;padding:24px 20px 60px}
 .view[hidden]{display:none}
@@ -35,6 +43,8 @@ main{max-width:1180px;margin:auto;padding:24px 20px 60px}
 .tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:2px solid var(--border)}
 .tab{background:none;border:0;padding:11px 20px;cursor:pointer;font-weight:700;font-size:1.1rem;color:var(--text);border-bottom:3px solid transparent;margin-bottom:-2px}
 .tab[aria-selected="true"]{color:var(--primary);border-bottom-color:var(--primary)}
+#tab-lessons,#tab-books{background:#fdf1f1;padding:18px;border-radius:12px}
+#tab-lessons[hidden],#tab-books[hidden]{display:none}
 .filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .filter-row .lbl{font-family:'Heebo','Assistant',system-ui,sans-serif;font-weight:700;font-size:1.05rem;color:var(--primary-dark);min-width:70px}
 .chip{border:1px solid var(--border);background:var(--card);padding:6px 14px;border-radius:12px;cursor:pointer;font-size:1rem;font-weight:500}
@@ -47,9 +57,9 @@ main{max-width:1180px;margin:auto;padding:24px 20px 60px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;margin-top:20px}
 .empty{grid-column:1/-1;text-align:center;padding:48px 20px;background:var(--primary-soft);border:2px dashed var(--primary);border-radius:var(--radius);color:var(--primary-dark);font-weight:500}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
-.photos{display:flex;gap:4px;overflow-x:auto;background:#fbeaea;scroll-snap-type:x mandatory}
+.photos{display:flex;gap:4px;overflow-x:auto;background:#fbe9e9;scroll-snap-type:x mandatory}
 .photos img{height:170px;min-width:100%;object-fit:cover;scroll-snap-align:start}
-.photos .fallback{height:170px;min-width:100%;display:grid;place-items:center;color:var(--muted);font-size:.85rem;background:repeating-linear-gradient(45deg,#fbeaea,#fbeaea 10px,#f5d9d9 10px,#f5d9d9 20px);scroll-snap-align:start}
+.photos .fallback{height:170px;min-width:100%;display:grid;place-items:center;color:var(--muted);font-size:.85rem;background:repeating-linear-gradient(45deg,#fbe9e9,#fbe9e9 10px,#f5d6d6 10px,#f5d6d6 20px);scroll-snap-align:start}
 .card-body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .card h3{margin:0;font-size:1.25rem;font-weight:800;word-break:break-word}
 .card p{margin:0;color:#111;font-size:1rem;white-space:pre-wrap;word-break:break-word}
@@ -79,7 +89,7 @@ dialog h2{margin:0;color:var(--primary)}
 .tag-chips{display:flex;flex-wrap:wrap;gap:6px}
 .dlg-actions{display:flex;gap:10px;justify-content:flex-start}
 .btn-sec{background:var(--card);border:1px solid var(--border);padding:10px 18px;border-radius:12px;cursor:pointer}
-.toast{position:fixed;bottom:22px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#a64444;color:#fff;padding:11px 20px;border-radius:3px;opacity:0;transition:.3s;pointer-events:none;z-index:100}
+.toast{position:fixed;bottom:22px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#9b2c2c;color:#fff;padding:11px 20px;border-radius:3px;opacity:0;transition:.3s;pointer-events:none;z-index:100}
 .toast.show{opacity:1}
 @media(max-width:600px){.brand{font-size:1.1rem}.cta{width:100%}}
 </style>
@@ -95,6 +105,15 @@ dialog h2{margin:0;color:var(--primary)}
       <button data-view="market">חנות</button>
       <button data-view="posts">לוח מודעות</button>
     </nav>
+    <div class="auth" id="authBox">
+      <a class="signup-link" href="/login.html" id="loginLink">כניסה</a>
+      <a class="signup-link" href="/signup.html" id="signupLink">הרשמה</a>
+      <span class="user-chip" id="userChip" hidden>
+        <span class="user-avatar" id="userAvatar"></span>
+        <span id="userName"></span>
+        <button type="button" class="signup-link logout" id="logoutBtn">יציאה</button>
+      </span>
+    </div>
     <button class="cta" id="openForm">פרסם מודעה</button>
   </div>
 </header>
@@ -445,7 +464,12 @@ form.addEventListener('submit',e=>{
   const section=$('#f-section').value;
   const isPost=section==='לוח_מודעות';
 
-  if(!author||!title||!body||(!isPost&&!contact)){ err.textContent='יש למלא את כל שדות החובה'; return; }
+  const missing=[];
+  if(!author) missing.push('שם');
+  if(!title) missing.push('כותרת');
+  if(!body) missing.push('תוכן');
+  if(!isPost&&!contact) missing.push('פרטי קשר');
+  if(missing.length){ err.textContent='חסרים נתונים: '+missing.join(', '); return; }
   if(author.search(BAD_NAME)!==-1){ err.textContent=LETTERS_ERR; return; }
   if(extra.search(BAD_TAGS)!==-1){ err.textContent=TAGS_ERR; return; }
   if(!isPost&&!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
@@ -490,7 +514,24 @@ function loadPosts(){
   return fetch('/api/posts',{cache:'no-store'}).then(r=>r.json()).then(rows=>window.loadPostsFromDB(rows)).catch(()=>{});
 }
 
+/* ---------- Logged-in user (header) ---------- */
+function showUser(user){
+  $('#loginLink').hidden=!!user; $('#signupLink').hidden=!!user; $('#userChip').hidden=!user;
+  if(!user) return;
+  $('#userName').textContent=user.username;
+  const av=$('#userAvatar'); av.replaceChildren();
+  if(user.avatar) av.append(el('img',{src:user.avatar,alt:user.username}));
+  else av.textContent=user.username.charAt(0).toUpperCase();
+}
+function loadMe(){
+  return fetch('/api/me',{cache:'no-store'}).then(r=>r.json()).then(d=>showUser(d.user)).catch(()=>showUser(null));
+}
+$('#logoutBtn').addEventListener('click',()=>{
+  fetch('/api/me',{method:'DELETE'}).then(()=>{ showUser(null); toast('התנתקתם מהחשבון'); });
+});
+
 /* ---------- Init ---------- */
+loadMe();
 buildFilters();
 render();
 loadUnits();

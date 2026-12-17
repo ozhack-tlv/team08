@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הרשמה – School Marketplace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Oswald:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff;--card:#fff;--border:#f1d3d3;--text:#111;--muted:#4a2a2a;
+  --primary:#C94646;--primary-dark:#9b2c2c;--primary-soft:#fbe9e9;--danger:#8c1d18;
+  --shadow:0 1px 3px rgba(201,70,70,.1),0 6px 18px rgba(201,70,70,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Heebo','Assistant',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+button,input{font:inherit;color:inherit}
+header{background:var(--card);border-bottom:5px solid var(--primary-dark);box-shadow:0 2px 10px rgba(201,70,70,.1)}
+.header-in{max-width:1180px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{height:52px;width:52px;border-radius:50%;object-fit:cover;flex:none}
+.brand{font-family:'Oswald',sans-serif;font-size:1.7rem;font-weight:700;color:#000;margin:0;margin-inline-end:auto;direction:ltr}
+.back{color:var(--text);font-weight:700;font-size:1.05rem;text-decoration:none;padding:9px 16px;border-radius:12px}
+.back:hover{background:var(--primary);color:#fff}
+main{max-width:520px;margin:32px auto 60px;padding:0 20px}
+.panel{background:#fdf1f1;border-radius:12px;padding:26px}
+h2{margin:0 0 4px;font-size:1.6rem;color:var(--primary-dark)}
+.sub{margin:0 0 20px;color:var(--muted)}
+form{display:flex;flex-direction:column;gap:16px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-weight:700}
+.field input[type=text],.field input[type=email],.field input[type=password]{padding:11px 12px;border:1px solid var(--border);border-radius:3px;background:var(--card);text-align:start}
+.field input:focus{outline:2px solid var(--primary);outline-offset:1px}
+.field.invalid input{border-color:var(--danger);outline:2px solid var(--danger)}
+.hint{font-size:.82rem;color:var(--muted)}
+.error{color:var(--danger);font-size:.85rem;min-height:1.1em}
+.form-error{background:#fdecea;border-radius:3px;padding:10px 12px;font-weight:500}
+.form-error:empty{display:none}
+.avatar-row{display:flex;align-items:center;gap:16px}
+.avatar{width:84px;height:84px;border-radius:50%;background:var(--primary-soft);border:2px dashed var(--primary);object-fit:cover;display:grid;place-items:center;color:var(--primary-dark);font-size:.8rem;text-align:center;flex:none;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.btn{border:1px solid var(--border);background:var(--card);padding:9px 16px;border-radius:12px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--primary-soft);border-color:var(--primary)}
+.cta{background:var(--primary);color:#fff;border:0;padding:12px 20px;border-radius:12px;font-weight:700;font-size:1.05rem;cursor:pointer;box-shadow:0 2px 8px rgba(201,70,70,.35)}
+.cta:hover{background:var(--primary-dark)}
+.cta:disabled{opacity:.6;cursor:wait}
+.success{text-align:center;padding:20px 0}
+.success h2{margin-bottom:10px}
+.success a{display:inline-block;margin-top:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-in">
+    <img class="logo" src="./logo.jpg" alt="לוגו School Marketplace">
+    <h1 class="brand">School Marketplace</h1>
+    <a class="back" href="/">חזרה לאתר</a>
+  </div>
+</header>
+
+<main>
+  <div class="panel">
+    <form id="signupForm" novalidate>
+      <div>
+        <h2>הרשמה לאתר</h2>
+        <p class="sub">צרו משתמש כדי להצטרף לקהילה.</p>
+      </div>
+      <div class="form-error" id="formError" role="alert"></div>
+
+      <div class="field" id="fld-username">
+        <label for="username">שם משתמש</label>
+        <input type="text" id="username" maxlength="20" autocomplete="username" dir="auto">
+        <span class="hint">3 עד 20 תווים: אותיות, מספרים וקו תחתון (_)</span>
+        <span class="error"></span>
+      </div>
+
+      <div class="field" id="fld-email">
+        <label for="email">אימייל</label>
+        <input type="email" id="email" maxlength="100" autocomplete="email" dir="auto" placeholder="name@example.com">
+        <span class="error"></span>
+      </div>
+
+      <div class="field" id="fld-password">
+        <label for="password">סיסמה</label>
+        <input type="password" id="password" maxlength="64" autocomplete="new-password">
+        <span class="hint">8 עד 64 תווים</span>
+        <span class="error"></span>
+      </div>
+
+      <div class="field" id="fld-password2">
+        <label for="password2">אימות סיסמה</label>
+        <input type="password" id="password2" maxlength="64" autocomplete="new-password">
+        <span class="error"></span>
+      </div>
+
+      <div class="field" id="fld-avatar">
+        <label>תמונת פרופיל (לא חובה)</label>
+        <div class="avatar-row">
+          <div class="avatar" id="avatarBox">ללא תמונה</div>
+          <div>
+            <input type="file" id="avatar" accept="image/*" hidden>
+            <button type="button" class="btn" id="pickAvatar">בחירת תמונה</button>
+            <button type="button" class="btn" id="clearAvatar" hidden>הסרה</button>
+            <div class="hint">עד 5MB. התמונה תוקטן ותיחתך לעיגול.</div>
+          </div>
+        </div>
+        <span class="error"></span>
+      </div>
+
+      <button type="submit" class="cta" id="submitBtn">הרשמה</button>
+    </form>
+
+    <div class="success" id="success" hidden>
+      <h2>נרשמתם בהצלחה!</h2>
+      <p id="successMsg"></p>
+      <a class="btn" href="/">חזרה לאתר</a>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const USERNAME_RE = /^[\p{L}\p{N}_]{3,20}$/u;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MAX_AVATAR = 5 * 1024 * 1024;
+
+function setError(field, msg){
+  const f = $('#fld-' + field);
+  f.classList.toggle('invalid', !!msg);
+  f.querySelector('.error').textContent = msg || '';
+  return !msg;
+}
+
+// Profile picture picker with a live preview
+const fileInput = $('#avatar'), box = $('#avatarBox');
+function clearAvatar(){
+  fileInput.value = '';
+  box.replaceChildren(document.createTextNode('ללא תמונה'));
+  $('#clearAvatar').hidden = true;
+}
+$('#pickAvatar').addEventListener('click', () => fileInput.click());
+$('#clearAvatar').addEventListener('click', () => { clearAvatar(); setError('avatar',''); });
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files[0];
+  if(!file){ clearAvatar(); return; }
+  if(!file.type.startsWith('image/')){ clearAvatar(); setError('avatar','יש לבחור קובץ תמונה'); return; }
+  if(file.size > MAX_AVATAR){ clearAvatar(); setError('avatar','התמונה גדולה מדי (עד 5MB)'); return; }
+  setError('avatar','');
+  const img = document.createElement('img');
+  img.alt = 'תצוגה מקדימה';
+  img.src = URL.createObjectURL(file);
+  box.replaceChildren(img);
+  $('#clearAvatar').hidden = false;
+});
+
+function validate(){
+  const username = $('#username').value.trim(), email = $('#email').value.trim();
+  const p1 = $('#password').value, p2 = $('#password2').value;
+  const missing = [];
+  if(!username) missing.push('שם משתמש');
+  if(!email) missing.push('אימייל');
+  if(!p1) missing.push('סיסמה');
+  $('#formError').textContent = missing.length ? 'חסרים נתונים: ' + missing.join(', ') : '';
+
+  let ok = true;
+  ok = setError('username', !username ? 'חסר שם משתמש' : !USERNAME_RE.test(username) ? 'שם משתמש: 3 עד 20 תווים, אותיות, מספרים וקו תחתון בלבד' : '') && ok;
+  ok = setError('email', !email ? 'חסר אימייל' : !EMAIL_RE.test(email) ? 'כתובת אימייל לא תקינה' : '') && ok;
+  ok = setError('password', !p1 ? 'חסרה סיסמה' : p1.length < 8 ? 'הסיסמה חייבת להכיל לפחות 8 תווים' : p1.length > 64 ? 'הסיסמה יכולה להכיל עד 64 תווים' : '') && ok;
+  ok = setError('password2', p1 && p2 !== p1 ? 'הסיסמאות אינן זהות' : '') && ok;
+  return ok;
+}
+
+$('#signupForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if(!validate()) return;
+
+  const fd = new FormData();
+  fd.append('username', $('#username').value.trim());
+  fd.append('email', $('#email').value.trim());
+  fd.append('password', $('#password').value);
+  if(fileInput.files[0]) fd.append('avatar', fileInput.files[0]);
+
+  const btn = $('#submitBtn'); btn.disabled = true;
+  fetch('/api/signup', { method:'POST', body:fd })
+    .then(async r => ({ ok:r.ok, status:r.status, data: await r.json().catch(() => ({})) }))
+    .then(({ ok, status, data }) => {
+      if(ok){
+        $('#signupForm').hidden = true;
+        $('#successMsg').textContent = 'ברוכים הבאים, ' + data.username + '.';
+        $('#success').hidden = false;
+        return;
+      }
+      if(data.error === 'username taken' || (status === 409 && data.error === 'already exists')) setError('username','שם המשתמש כבר תפוס');
+      else if(data.error === 'email taken') setError('email','כתובת האימייל כבר רשומה');
+      else if(data.error === 'bad avatar' || data.error === 'avatar too large') setError('avatar','לא ניתן להשתמש בתמונה הזו');
+      else $('#formError').textContent = 'ההרשמה נכשלה, נסו שוב';
+    })
+    .catch(() => { $('#formError').textContent = 'ההרשמה נכשלה, נסו שוב'; })
+    .finally(() => { btn.disabled = false; });
+});
+})();
+</script>
+</body>
+</html>
