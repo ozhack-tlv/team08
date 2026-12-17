@@ -118,11 +118,17 @@ export async function photoResponse(folder: PhotoFolder, file: string): Promise<
         // wrong access type for this store, try the other one
       }
     }
-    return new Response("Not found", { status: 404 });
+    return seedFallback(folder, file);
   }
   try {
     return new Response(new Uint8Array(await readFile(publicDir(folder, file))), { headers });
   } catch {
-    return new Response("Not found", { status: 404 });
+    return seedFallback(folder, file);
   }
+}
+
+// Sample pictures that ship with the code live in public/seed/<folder>/ (served as static files).
+// If a picture is not in Blob / public/<folder>/, send the browser there (a missing file is a 404 as before).
+function seedFallback(folder: PhotoFolder, file: string): Response {
+  return new Response(null, { status: 307, headers: { Location: `/seed/${folder}/${file}`, "Cache-Control": "no-store" } });
 }
