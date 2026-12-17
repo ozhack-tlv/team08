@@ -219,7 +219,7 @@ dialog h2{margin:0;color:var(--primary)}
 
     <div class="field" id="contactField">
       <label for="f-contact">פרטי קשר (אימייל או טלפון)</label>
-      <input id="f-contact" maxlength="55" placeholder="name@example.com / 050-1234567" autocomplete="off">
+      <input id="f-contact" maxlength="255" placeholder="name@example.com / 050-1234567" autocomplete="off">
       <span class="hint">אם תשאירו ריק, יוצג האימייל שלכם.</span>
     </div>
 
@@ -609,7 +609,7 @@ form.addEventListener('submit',e=>{
   if(extra.search(BAD_TAGS)!==-1){ err.textContent=TAGS_ERR; return; }
   if(isLesson&&!/^\d{1,4}$/.test(price)){ err.textContent='המחיר לשיעור חייב להיות מספר שלם בין 0 ל-9999'; return; }
   if(!isPost&&contact&&!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
-  if(title.length>45||body.length>400||contact.length>55){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
+  if(title.length>45||body.length>400||contact.length>255){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
 
   if(isPost){
     const ptags=[...new Set([...selectedTags,...parseTags(extra)])].join(', ');

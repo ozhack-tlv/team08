@@ -80,8 +80,8 @@ export async function POST(request: Request) {
   if (title.length > 45 || body.length > 400) {
     return Response.json({ error: "field too long" }, { status: 400 });
   }
-  // contact is limited to 55 characters; a longer email cannot be used as the default
-  if (contact.length > 55) {
+  // contact is limited to 255 characters (the same as users.email)
+  if (contact.length > 255) {
     return Response.json({ error: "contact too long" }, { status: 400 });
   }
   if (!photosAreValid(photos)) {
@@ -150,7 +150,7 @@ export async function PUT(request: Request) {
   // Contact details are optional: when left empty the author's email is used.
   const [me] = await sql`select email from users where uid = ${userUid}`;
   const contact = str("contact") || (me?.email as string);
-  if (!contact || contact.length > 55) return Response.json({ error: "contact too long" }, { status: 400 });
+  if (!contact || contact.length > 255) return Response.json({ error: "contact too long" }, { status: 400 });
   if (!photosAreValid(photos)) return Response.json({ error: "too many or too large photos" }, { status: 400 });
 
   let price: number | null = null;
