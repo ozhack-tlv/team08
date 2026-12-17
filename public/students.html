@@ -413,13 +413,20 @@ form.addEventListener('submit',e=>{
     photos:files.map((file,photoNum)=>({photoNum,file,filename:`{UID}_${photoNum}.avif`}))
   };
   document.dispatchEvent(new CustomEvent('unit:submitted',{detail:unit}));
-  dlg.close();
-  toast('המודעה נשלחה למסד הנתונים');
+  fetch('/api/units',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({author,title,body,tags,contact,photo_count:files.length})})
+    .then(r=>{ if(!r.ok) throw new Error(r.status); dlg.close(); toast('המודעה פורסמה'); return loadUnits(); })
+    .catch(()=>{ err.textContent='השמירה נכשלה, נסו שוב'; });
 });
+
+function loadUnits(){
+  return fetch('/api/units',{cache:'no-store'}).then(r=>r.json()).then(renderUnits).catch(()=>{});
+}
 
 /* ---------- Init ---------- */
 buildFilters();
 render();
+loadUnits();
 })();
 </script>
 </body>
