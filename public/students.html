@@ -169,7 +169,7 @@ dialog h2{margin:0;color:var(--primary)}
 
     <div class="field">
       <label for="f-contact">פרטי קשר (אימייל או טלפון)</label>
-      <input id="f-contact" placeholder="name@example.com / 050-1234567" autocomplete="off" required>
+      <input id="f-contact" maxlength="55" placeholder="name@example.com / 050-1234567" autocomplete="off" required>
     </div>
 
     <div class="field">
@@ -414,7 +414,7 @@ form.addEventListener('submit',e=>{
   if(author.search(BAD_NAME)!==-1){ err.textContent=LETTERS_ERR; return; }
   if(extra.search(BAD_TAGS)!==-1){ err.textContent=TAGS_ERR; return; }
   if(!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
-  if(author.length>35||title.length>45||body.length>400){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
+  if(author.length>35||title.length>45||body.length>400||contact.length>55){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
 
   const section=$('#f-section').value;
   const all=[section,...selectedTags,...parseTags(extra)];
@@ -429,13 +429,24 @@ form.addEventListener('submit',e=>{
     photos:files.map((file,photoNum)=>({photoNum,file,filename:`{UID}_${photoNum}.avif`}))
   };
   document.dispatchEvent(new CustomEvent('unit:submitted',{detail:unit}));
-  dlg.close();
-  toast('המודעה נשלחה למסד הנתונים');
+  const fd=new FormData();
+  fd.append('author',author); fd.append('title',title); fd.append('body',body);
+  fd.append('tags',tags); fd.append('contact',contact);
+  files.forEach(f=>fd.append('photos',f));
+  fetch('/api/units',{method:'POST',body:fd})
+    .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(res=>{ dlg.close(); toast(res.photos_saved<files.length?'המודעה פורסמה, אך התמונות לא נשמרו':'המודעה פורסמה'); return loadUnits(); })
+    .catch(()=>{ err.textContent='השמירה נכשלה, נסו שוב'; });
 });
+
+function loadUnits(){
+  return fetch('/api/units',{cache:'no-store'}).then(r=>r.json()).then(renderUnits).catch(()=>{});
+}
 
 /* ---------- Init ---------- */
 buildFilters();
 render();
+loadUnits();
 })();
 </script>
 </body>
