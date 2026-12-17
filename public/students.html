@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תלמידים למען תלמידים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6fb;--card:#fff;--border:#e2e6f0;--text:#1e2433;--muted:#667085;
+  --primary:#3b3fd8;--primary-dark:#2c2fb0;--primary-soft:#eceeff;
+  --teal:#0f9d94;--teal-soft:#dff6f3;--amber:#b7791f;--amber-soft:#fdf1d6;--danger:#c0392b;
+  --radius:14px;--shadow:0 1px 3px rgba(20,30,60,.07),0 6px 18px rgba(20,30,60,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Heebo','Assistant',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--border);box-shadow:0 2px 10px rgba(20,30,60,.05)}
+.header-in{max-width:1180px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{font-size:1.35rem;font-weight:800;color:var(--primary);margin:0;margin-inline-end:auto}
+nav{display:flex;gap:6px}
+nav button{background:none;border:0;padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:500;color:var(--muted)}
+nav button:hover{background:var(--primary-soft)}
+nav button[aria-current="page"]{background:var(--primary-soft);color:var(--primary);font-weight:700}
+.cta{background:var(--primary);color:#fff;border:0;padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(59,63,216,.35)}
+.cta:hover{background:var(--primary-dark)}
+main{max-width:1180px;margin:auto;padding:24px 20px 60px}
+.view[hidden]{display:none}
+.search{width:100%;padding:13px 16px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:var(--shadow);margin-bottom:18px}
+.search:focus,.field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--primary);outline-offset:1px}
+.tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:2px solid var(--border)}
+.tab{background:none;border:0;padding:11px 20px;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab[aria-selected="true"]{color:var(--primary);border-bottom-color:var(--primary)}
+.filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filter-row .lbl{font-weight:700;font-size:.9rem;color:var(--muted);min-width:70px}
+.chip{border:1px solid var(--border);background:var(--card);padding:6px 14px;border-radius:999px;cursor:pointer;font-size:.9rem}
+.chip:hover{border-color:var(--primary)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;margin-top:20px}
+.empty{grid-column:1/-1;text-align:center;padding:48px 20px;background:var(--card);border:2px dashed var(--border);border-radius:var(--radius);color:var(--muted)}
+.empty .ico{font-size:2.2rem;display:block;margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.photos{display:flex;gap:4px;overflow-x:auto;background:#eef0f7;scroll-snap-type:x mandatory}
+.photos img{height:170px;min-width:100%;object-fit:cover;scroll-snap-align:start}
+.photos .fallback{height:170px;min-width:100%;display:grid;place-items:center;color:var(--muted);font-size:.85rem;background:repeating-linear-gradient(45deg,#eef0f7,#eef0f7 10px,#e6e9f3 10px,#e6e9f3 20px);scroll-snap-align:start}
+.card-body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{margin:0;font-size:1.08rem;word-break:break-word}
+.card p{margin:0;color:#3d4560;font-size:.93rem;white-space:pre-wrap;word-break:break-word}
+.meta{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);gap:8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:.76rem;padding:3px 10px;border-radius:999px;background:var(--teal-soft);color:var(--teal);font-weight:500}
+.pill:nth-child(even){background:var(--amber-soft);color:var(--amber)}
+.pill.section{background:var(--primary-soft);color:var(--primary);font-weight:700}
+.card-actions{display:flex;gap:8px;margin-top:auto;padding-top:8px}
+.card-actions button{flex:1;padding:8px;border-radius:9px;cursor:pointer;border:1px solid var(--border);background:var(--card);font-weight:500}
+.card-actions .contact{background:var(--primary);border-color:var(--primary);color:#fff}
+.card-actions .hits:hover{background:var(--primary-soft)}
+/* dialog */
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(10,15,40,.35);max-height:92vh}
+dialog::backdrop{background:rgba(20,25,50,.5)}
+dialog form{padding:22px;display:flex;flex-direction:column;gap:14px}
+dialog h2{margin:0;color:var(--primary)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-weight:600;font-size:.9rem}
+.field input,.field textarea,.field select{padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;direction:ltr;text-align:left}
+.field select{direction:rtl;text-align:right}
+.field textarea{min-height:110px;resize:vertical}
+.counter{font-size:.78rem;color:var(--muted);align-self:flex-end}
+.hint{font-size:.78rem;color:var(--muted)}
+.error{color:var(--danger);font-size:.82rem;min-height:1em}
+.form-error{background:#fdecea;border-radius:10px;padding:10px 12px}
+.form-error:empty{display:none}
+.tag-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dlg-actions{display:flex;gap:10px;justify-content:flex-start}
+.btn-sec{background:#fff;border:1px solid var(--border);padding:10px 18px;border-radius:10px;cursor:pointer}
+.toast{position:fixed;bottom:22px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#1e2433;color:#fff;padding:11px 20px;border-radius:10px;opacity:0;transition:.3s;pointer-events:none;z-index:100}
+.toast.show{opacity:1}
+@media(max-width:600px){.brand{font-size:1.1rem}.cta{width:100%}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-in">
+    <h1 class="brand">תלמידים למען תלמידים</h1>
+    <nav aria-label="ניווט ראשי">
+      <button data-view="board" aria-current="page">לוח מודעות לימודי</button>
+      <button data-view="market">Market</button>
+    </nav>
+    <button class="cta" id="openForm">פרסם מודעה</button>
+  </div>
+</header>
+
+<main>
+  <!-- Page 1 -->
+  <section class="view" id="view-board">
+    <input class="search" type="search" id="search-board" placeholder="חיפוש לפי כותרת, תוכן, מחבר או תגית...">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="lessons">שיעורים פרטיים</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="books">ספרים וציוד</button>
+    </div>
+
+    <div id="tab-lessons">
+      <div class="filter-row" data-filter="lessons-subject"><span class="lbl">מקצוע:</span></div>
+      <div class="filter-row" data-filter="lessons-comp"><span class="lbl">תמורה:</span></div>
+      <div class="grid" id="grid-lessons"></div>
+    </div>
+
+    <div id="tab-books" hidden>
+      <div class="filter-row" data-filter="books-type"><span class="lbl">סוג:</span></div>
+      <div class="filter-row" data-filter="books-grade"><span class="lbl">כיתה / מקצוע:</span></div>
+      <div class="grid" id="grid-books"></div>
+    </div>
+  </section>
+
+  <!-- Page 2 -->
+  <section class="view" id="view-market" hidden>
+    <input class="search" type="search" id="search-market" placeholder="חיפוש לפי כותרת, תוכן, מחבר או תגית...">
+    <div class="filter-row" data-filter="market-cat"><span class="lbl">קטגוריה:</span></div>
+    <div class="grid" id="grid-market"></div>
+  </section>
+</main>
+
+<!-- Post dialog -->
+<dialog id="postDialog">
+  <form id="postForm" novalidate>
+    <h2>פרסם מודעה</h2>
+    <div class="form-error error" id="formError" role="alert"></div>
+
+    <div class="field">
+      <label for="f-section">קטגוריה ראשית</label>
+      <select id="f-section" required>
+        <option value="שיעור_פרטי">שיעור פרטי</option>
+        <option value="ספרים_וציוד">ספרים וציוד</option>
+        <option value="Market">Market</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="f-author">שם (author)</label>
+      <input id="f-author" maxlength="35" data-ascii autocomplete="off" required>
+      <span class="counter" data-for="f-author">0/35</span>
+    </div>
+
+    <div class="field">
+      <label for="f-title">כותרת (title)</label>
+      <input id="f-title" maxlength="45" data-ascii autocomplete="off" required>
+      <span class="counter" data-for="f-title">0/45</span>
+    </div>
+
+    <div class="field">
+      <label for="f-body">תוכן (body)</label>
+      <textarea id="f-body" maxlength="400" data-ascii required></textarea>
+      <span class="counter" data-for="f-body">0/400</span>
+    </div>
+
+    <div class="field">
+      <label>תגיות מוצעות</label>
+      <div class="tag-chips" id="tagChips"></div>
+      <label for="f-tags">תגיות נוספות (מופרדות בפסיק)</label>
+      <input id="f-tags" data-ascii placeholder="math, grade_9" autocomplete="off">
+      <span class="hint">הקלדה ידנית: ASCII בלבד. התגיות נשמרות כמחרוזת אחת מופרדת בפסיקים.</span>
+    </div>
+
+    <div class="field">
+      <label for="f-contact">פרטי קשר</label>
+      <input id="f-contact" data-ascii placeholder="email / phone" autocomplete="off" required>
+    </div>
+
+    <div class="field">
+      <label for="f-photos">תמונות</label>
+      <input id="f-photos" type="file" multiple accept=".avif,image/avif,image/*">
+      <span class="hint" id="photoHint">לא נבחרו תמונות</span>
+    </div>
+
+    <div class="dlg-actions">
+      <button type="submit" class="cta">פרסם</button>
+      <button type="button" class="btn-sec" id="cancelForm">ביטול</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Config ---------- */
+const SECTION = { lessons:'שיעור_פרטי', books:'ספרים_וציוד', market:'Market' };
+const FILTERS = {
+  'lessons-subject': ['הכל','מתמטיקה','אנגלית','לשון','פיזיקה','מדעי המחשב','היסטוריה'],
+  'lessons-comp':    ['הכל','מחיר סמלי','מעורבות חברתית'],
+  'books-type':      ['הכל','מכירה','מסירה בחינם','החלפה'],
+  'books-grade':     ['הכל',"כיתה ז'","כיתה ח'","כיתה ט'","כיתה י'",'מתמטיקה','אנגלית','מחשבון'],
+  'market-cat':      ['הכל','תלבושת בית ספר','אלקטרוניקה','תיקים ואביזרים','יד שנייה','אחר']
+};
+const SUGGESTED_TAGS = {
+  'שיעור_פרטי': ['מתמטיקה','אנגלית','לשון','פיזיקה','מדעי_המחשב','היסטוריה','מחיר_סמלי','מעורבות_חברתית'],
+  'ספרים_וציוד': ['מכירה','מסירה_בחינם','החלפה',"כיתה_ז'","כיתה_ח'","כיתה_ט'","כיתה_י'",'מתמטיקה','אנגלית','מחשבון'],
+  'Market': ['תלבושת_בית_ספר','אלקטרוניקה','תיקים_ואביזרים','יד_שנייה','אחר']
+};
+const EMPTY_MSG = {
+  lessons:'אין כרגע מודעות שיעורים פרטיים להצגה – ממתין לנתונים ממסד הנתונים',
+  books:'אין כרגע מודעות ספרים וציוד להצגה – ממתין לנתונים ממסד הנתונים',
+  market:'אין כרגע מוצרים ב-Market להצגה – ממתין לנתונים ממסד הנתונים'
+};
+const NON_ASCII = /[^\x00-\x7F]/g;
+const ASCII_ERR = 'ניתן להזין תווי ASCII בלבד';
+
+/* ---------- State ---------- */
+let units = [];                       // rows from the `units` table
+const state = {
+  view:'board', tab:'lessons',
+  filters:{ 'lessons-subject':'הכל','lessons-comp':'הכל','books-type':'הכל','books-grade':'הכל','market-cat':'הכל' },
+  search:{ board:'', market:'' }
+};
+
+/* ---------- Helpers ---------- */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const parseTags = s => String(s ?? '').split(',').map(t=>t.trim()).filter(Boolean);
+const norm = t => String(t).replace(/_/g,' ').trim().toLowerCase();
+function el(tag, props={}, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(props)){
+    if (k==='class') e.className=v; else if (k==='text') e.textContent=v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k,v);
+  }
+  kids.flat().forEach(c => e.append(c));
+  return e;
+}
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2800);
+}
+function formatDate(d){
+  if(!d) return '';
+  const x = new Date(d);
+  return isNaN(x) ? String(d) : x.toLocaleDateString('he-IL');
+}
+
+/* ---------- Filters UI ---------- */
+function buildFilters(){
+  $$('.filter-row[data-filter]').forEach(row=>{
+    const key=row.dataset.filter;
+    FILTERS[key].forEach(label=>{
+      row.append(el('button',{class:'chip',type:'button','aria-pressed':String(label==='הכל'),text:label,
+        onclick:()=>{
+          state.filters[key]=label;
+          $$('.chip',row).forEach(c=>c.setAttribute('aria-pressed',String(c.textContent===label)));
+          render();
+        }}));
+    });
+  });
+}
+
+/* ---------- Rendering ---------- */
+function matchesSearch(u,q){
+  if(!q) return true;
+  q=q.toLowerCase();
+  return [u.title,u.body,u.author,...parseTags(u.tags)].some(v=>String(v??'').toLowerCase().includes(q));
+}
+function matchesFilter(tags,label){
+  return label==='הכל' || tags.map(norm).includes(norm(label));
+}
+function photoStrip(u){
+  const n = Number(u.photo_count)||0;
+  if(n<=0) return null;
+  const wrap = el('div',{class:'photos'});
+  for(let i=0;i<n;i++){
+    const img = el('img',{src:`./photos/${u.UID}_${i}.avif`,alt:`${u.title ?? ''} – תמונה ${i+1}`,loading:'lazy'});
+    img.addEventListener('error',()=>img.replaceWith(el('div',{class:'fallback',text:'התמונה אינה זמינה'})),{once:true});
+    wrap.append(img);
+  }
+  return wrap;
+}
+function card(u){
+  const tags = parseTags(u.tags);
+  const c = el('article',{class:'card'});
+  const ph = photoStrip(u); if(ph) c.append(ph);
+  const hitsBtn = el('button',{class:'hits',type:'button',text:`👍 ${Number(u.hits)||0}`,
+    onclick:()=>{ u.hits=(Number(u.hits)||0)+1; hitsBtn.textContent=`👍 ${u.hits}`;
+      document.dispatchEvent(new CustomEvent('unit:hit',{detail:{UID:u.UID,hits:u.hits}})); }});
+  const contactBtn = el('button',{class:'contact',type:'button',text:'צור קשר',
+    onclick:()=>{ document.dispatchEvent(new CustomEvent('unit:contact',{detail:{UID:u.UID,author:u.author}}));
+      if(u.contact) toast(`ליצירת קשר: ${u.contact}`); else toast('פרטי הקשר יישלפו ממסד הנתונים'); }});
+  c.append(el('div',{class:'card-body'},
+    el('h3',{text:String(u.title??'').slice(0,45)}),
+    el('div',{class:'meta'},el('span',{text:String(u.author??'').slice(0,35)}),el('span',{text:formatDate(u.date)})),
+    el('p',{text:String(u.body??'').slice(0,400)}),
+    el('div',{class:'pills'},tags.map(t=>el('span',{class:'pill'+(Object.values(SECTION).includes(t)?' section':''),text:t.replace(/_/g,' ')}))),
+    el('div',{class:'card-actions'},hitsBtn,contactBtn)));
+  return c;
+}
+function fillGrid(id,list,key){
+  const g=$(id); g.replaceChildren();
+  if(!list.length){
+    g.append(el('div',{class:'empty'},el('span',{class:'ico',text:'📭'}),el('span',{text:EMPTY_MSG[key]})));
+    return;
+  }
+  list.forEach(u=>g.append(card(u)));
+}
+function render(){
+  const bySection = s => units.filter(u=>parseTags(u.tags).includes(s));
+  const qB=state.search.board.trim(), qM=state.search.market.trim();
+  const F=state.filters;
+
+  fillGrid('#grid-lessons', bySection(SECTION.lessons).filter(u=>{
+    const t=parseTags(u.tags);
+    return matchesSearch(u,qB)&&matchesFilter(t,F['lessons-subject'])&&matchesFilter(t,F['lessons-comp']);
+  }),'lessons');
+
+  fillGrid('#grid-books', bySection(SECTION.books).filter(u=>{
+    const t=parseTags(u.tags);
+    return matchesSearch(u,qB)&&matchesFilter(t,F['books-type'])&&matchesFilter(t,F['books-grade']);
+  }),'books');
+
+  fillGrid('#grid-market', bySection(SECTION.market).filter(u=>
+    matchesSearch(u,qM)&&matchesFilter(parseTags(u.tags),F['market-cat'])
+  ),'market');
+}
+
+/** Public: accepts rows of the `units` table and re-renders. */
+function renderUnits(arr){
+  units = Array.isArray(arr) ? arr.slice() : [];
+  render();
+}
+window.renderUnits = renderUnits;
+window.loadUnitsFromDB = rows => renderUnits(rows);
+
+/* ---------- Navigation ---------- */
+function setView(v){
+  state.view=v;
+  $('#view-board').hidden = v!=='board';
+  $('#view-market').hidden = v!=='market';
+  $$('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.view===v));
+  $$('nav button').forEach(b=>{ if(b.dataset.view===v) b.setAttribute('aria-current','page'); });
+}
+$$('nav button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+$$('.tab').forEach(t=>t.addEventListener('click',()=>{
+  state.tab=t.dataset.tab;
+  $$('.tab').forEach(x=>x.setAttribute('aria-selected',String(x===t)));
+  $('#tab-lessons').hidden = state.tab!=='lessons';
+  $('#tab-books').hidden = state.tab!=='books';
+}));
+$('#search-board').addEventListener('input',e=>{state.search.board=e.target.value;render();});
+$('#search-market').addEventListener('input',e=>{state.search.market=e.target.value;render();});
+
+/* ---------- Dialog / form ---------- */
+const dlg=$('#postDialog'), form=$('#postForm');
+let selectedTags=new Set();
+
+function buildTagChips(){
+  const box=$('#tagChips'); box.replaceChildren(); selectedTags.clear();
+  SUGGESTED_TAGS[$('#f-section').value].forEach(t=>{
+    box.append(el('button',{class:'chip',type:'button','aria-pressed':'false',text:t.replace(/_/g,' '),
+      onclick:e=>{
+        const b=e.currentTarget;
+        if(selectedTags.has(t)){selectedTags.delete(t);b.setAttribute('aria-pressed','false');}
+        else{selectedTags.add(t);b.setAttribute('aria-pressed','true');}
+      }}));
+  });
+}
+$('#f-section').addEventListener('change',buildTagChips);
+
+// ASCII-only filtering (typing + paste) and live counters
+$$('[data-ascii]').forEach(inp=>{
+  inp.addEventListener('input',()=>{
+    if(NON_ASCII.test(inp.value)){
+      inp.value=inp.value.replace(NON_ASCII,'');
+      $('#formError').textContent=ASCII_ERR;
+    }
+    NON_ASCII.lastIndex=0;
+    const c=$(`.counter[data-for="${inp.id}"]`);
+    if(c) c.textContent=`${inp.value.length}/${inp.maxLength}`;
+  });
+});
+$('#f-photos').addEventListener('change',e=>{
+  const n=e.target.files.length;
+  $('#photoHint').textContent=n?`נבחרו ${n} תמונות (יישמרו כ-UID_0.avif ... UID_${n-1}.avif)`:'לא נבחרו תמונות';
+});
+
+function openForm(){ form.reset(); $$('.counter').forEach(c=>c.textContent=c.textContent.replace(/^\d+/,'0')); $('#formError').textContent=''; buildTagChips(); dlg.showModal(); }
+$('#openForm').addEventListener('click',openForm);
+$('#cancelForm').addEventListener('click',()=>dlg.close());
+
+form.addEventListener('submit',e=>{
+  e.preventDefault();
+  const err=$('#formError'); err.textContent='';
+  const author=$('#f-author').value.trim(), title=$('#f-title').value.trim(),
+        body=$('#f-body').value.trim(), contact=$('#f-contact').value.trim(),
+        extra=$('#f-tags').value;
+
+  for(const v of [author,title,body,contact,extra]){
+    if(/[^\x00-\x7F]/.test(v)){ err.textContent=ASCII_ERR; return; }
+  }
+  if(!author||!title||!body||!contact){ err.textContent='יש למלא את כל שדות החובה'; return; }
+  if(author.length>35||title.length>45||body.length>400){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
+
+  const section=$('#f-section').value;
+  const all=[section,...selectedTags,...parseTags(extra)];
+  const tags=[...new Set(all)].join(', ');
+  const files=[...$('#f-photos').files];
+
+  const unit={
+    UID:null,                       // assigned by the external database
+    author, date:new Date().toISOString(), title, body,
+    hits:0, photo_count:files.length, tags,
+    contact,                        // delivered alongside the unit
+    photos:files.map((file,photoNum)=>({photoNum,file,filename:`{UID}_${photoNum}.avif`}))
+  };
+  document.dispatchEvent(new CustomEvent('unit:submitted',{detail:unit}));
+  dlg.close();
+  toast('המודעה נשלחה למסד הנתונים');
+});
+
+/* ---------- Init ---------- */
+buildFilters();
+render();
+})();
+</script>
+</body>
+</html>
