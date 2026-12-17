@@ -79,8 +79,8 @@ export async function POST(request: Request) {
   }
 
   const [row] = await sql`
-    insert into units (author, title, body, tags, contact, photo_count)
-    values (${author}, ${title}, ${body}, ${tags}, ${contact}, 0)
+    insert into units (author, author_uid, title, body, tags, contact, photo_count)
+    values (${author}, (select uid from users where username = ${author}), ${title}, ${body}, ${tags}, ${contact}, 0)
     returning uid`;
   const uid = row.uid as number;
 

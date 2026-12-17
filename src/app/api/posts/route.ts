@@ -41,8 +41,8 @@ export async function POST(request: Request) {
   }
 
   const [row] = await sql`
-    insert into posts (author, title, body, tags)
-    values (${author}, ${title}, ${body}, ${tags})
+    insert into posts (author, author_uid, title, body, tags)
+    values (${author}, (select uid from users where username = ${author}), ${title}, ${body}, ${tags})
     returning uid`;
   return Response.json({ UID: row.uid }, { status: 201 });
 }
