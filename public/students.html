@@ -142,6 +142,19 @@ dialog h2{margin:0;color:var(--primary-dark);font-size:1.7rem;font-weight:800}
 .btn-sec{background:var(--card);border:2px solid var(--border);padding:10px 20px;border-radius:12px;cursor:pointer;font-weight:700}
 .toast{position:fixed;bottom:24px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:#fff;padding:12px 22px;border-radius:12px;font-weight:500;box-shadow:4px 4px 0 var(--grape);opacity:0;transition:.3s;pointer-events:none;z-index:100}
 .toast.show{opacity:1}
+.admin-title{margin:22px 0 4px;font-size:1.6rem}
+.admin-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin-top:18px}
+.admin-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;cursor:pointer;font:inherit;color:var(--text)}
+.admin-tile:hover{border-color:var(--primary)}
+.admin-tile-title{font-size:1.25rem;font-weight:800}
+.user-card .card-body{flex-direction:row;align-items:center;gap:14px;padding:16px 56px 16px 16px}
+.user-avatar{width:52px;height:52px;border-radius:50%;flex:none;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;overflow:hidden}
+.user-avatar img{width:100%;height:100%;object-fit:cover}
+.user-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.user-info h3{margin:0;font-size:1.1rem}
+.user-info .email{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.user-info .uid{font-size:.8rem;color:var(--muted)}
+.badge-admin{align-self:flex-start;background:var(--ink);color:#fff;border-radius:999px;padding:1px 10px;font-size:.75rem;font-weight:700}
 
 /* ---------- footer ---------- */
 .site-footer{background:var(--ink);color:#fff;padding:30px 20px;margin-top:10px}
@@ -177,6 +190,7 @@ nav button::before,.cta::before,.signup-link::before,.tab::before,.card-actions 
 nav button[data-view="board"]{--ic:var(--i-grid)}
 nav button[data-view="market"]{--ic:var(--i-bag)}
 nav button[data-view="posts"]{--ic:var(--i-pin)}
+nav button[data-view="admin"]{--ic:var(--i-user)}
 .cta{--ic:var(--i-plus)}
 #loginLink{--ic:var(--i-login)}
 #signupLink{--ic:var(--i-userplus)}
@@ -294,6 +308,7 @@ header{border-image:linear-gradient(90deg,#4FC4AC,#8ED3DA,#DAF5FF,#FFBFA0) 1}
       <button data-view="board" aria-current="page">שיעורים</button>
       <button data-view="market">חנות</button>
       <button data-view="posts">לוח מודעות</button>
+      <button data-view="admin" id="adminNav" hidden>ניהול</button>
     </nav>
     <div class="auth" id="authBox">
       <a class="signup-link" href="/login.html" id="loginLink">כניסה</a>
@@ -364,6 +379,24 @@ header{border-image:linear-gradient(90deg,#4FC4AC,#8ED3DA,#DAF5FF,#FFBFA0) 1}
   <section class="view" id="view-posts" hidden>
     <input class="search" type="search" id="search-posts" placeholder="חיפוש לפי כותרת, תוכן, מחבר או תגית...">
     <div class="grid" id="grid-posts"></div>
+  </section>
+
+  <!-- Admin panel (admins only) -->
+  <section class="view" id="view-admin" hidden>
+    <h2 class="admin-title">לוח ניהול</h2>
+    <div class="admin-tiles">
+      <button type="button" class="admin-tile" id="openUsers">
+        <span class="admin-tile-title">משתמשים</span>
+        <span class="hint">כל המשתמשים באתר: הפיכה למנהל ומחיקה</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Admin panel: all users -->
+  <section class="view" id="view-users" hidden>
+    <button type="button" class="btn-sec" id="backToAdmin">חזרה ללוח הניהול</button>
+    <input class="search" type="search" id="search-users" placeholder="חיפוש לפי שם משתמש או אימייל...">
+    <div class="grid" id="grid-users"></div>
   </section>
 </main>
 
@@ -708,12 +741,13 @@ window.loadPostsFromDB = rows => { posts = Array.isArray(rows) ? rows.slice() : 
 
 /* ---------- Navigation ---------- */
 function setView(v){
+  if((v==='admin'||v==='users')&&!isAdmin) v='board';   // the admin pages are for admins only (the server checks too)
   state.view=v;
-  $('#view-board').hidden = v!=='board';
-  $('#view-market').hidden = v!=='market';
-  $('#view-posts').hidden = v!=='posts';
-  $$('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.view===v));
-  $$('nav button').forEach(b=>{ if(b.dataset.view===v) b.setAttribute('aria-current','page'); });
+  ['board','market','posts','admin','users'].forEach(name=>{ $('#view-'+name).hidden = v!==name; });
+  const navView=v==='users'?'admin':v;     // the users page belongs to the "ניהול" section
+  $$('nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.view===navView));
+  $$('nav button').forEach(b=>{ if(b.dataset.view===navView) b.setAttribute('aria-current','page'); });
+  if(v==='users') loadUsers();
 }
 $$('nav button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 $('#search-board').addEventListener('input',e=>{
@@ -939,11 +973,80 @@ function loadPosts(){
   return fetch('/api/posts',{cache:'no-store'}).then(r=>r.json()).then(rows=>window.loadPostsFromDB(rows)).catch(()=>{});
 }
 
+/* ---------- Admin panel: users ---------- */
+let users=[];
+$('#openUsers').addEventListener('click',()=>setView('users'));
+$('#backToAdmin').addEventListener('click',()=>setView('admin'));
+$('#search-users').addEventListener('input',renderUsers);
+
+function loadUsers(){
+  return fetch('/api/users',{cache:'no-store'})
+    .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(rows=>{ users=rows; renderUsers(); })
+    .catch(()=>{ toast('לא הצלחנו לטעון את המשתמשים'); });
+}
+function userCard(u){
+  const av=el('div',{class:'user-avatar'});
+  if(u.avatar) av.append(el('img',{src:u.avatar,alt:u.username})); else av.textContent=String(u.username||'?').charAt(0).toUpperCase();
+  const info=el('div',{class:'user-info'},
+    el('h3',{text:u.username}), el('span',{class:'email',text:u.email}), el('span',{class:'uid',text:'UID '+u.UID}),
+    ...(u.admin?[el('span',{class:'badge-admin',text:'מנהל'})]:[]));
+  const c=el('article',{class:'card user-card'},el('div',{class:'card-body'},av,info));
+  const isSelf=currentUser&&currentUser.uid===u.UID;
+  const items=[];
+  if(!u.admin) items.push({text:'הפוך למנהל',neutral:true,run:()=>makeAdmin(u)});
+  if(!isSelf) items.push({text:'מחיקה',run:()=>deleteUser(u)});
+  if(items.length) c.append(el('button',{class:'dots',type:'button','aria-label':'אפשרויות',text:'⋮',
+    onclick:e=>{ e.stopPropagation(); openMenu(e.currentTarget,items); }}));
+  return c;
+}
+// Same menu look as the three dots on posts
+function openMenu(btn,items){
+  closeCardMenu();
+  const r=btn.getBoundingClientRect();
+  const menu=el('div',{class:'card-menu',role:'menu'},items.map(it=>
+    el('button',{type:'button',class:it.neutral?'neutral':'',role:'menuitem',text:it.text,onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); it.run(); }})));
+  menu.style.top=(r.bottom+4)+'px';
+  document.body.append(menu);
+  const w=menu.offsetWidth;
+  menu.style.left=Math.max(8,Math.min(innerWidth-w-8, getComputedStyle(document.documentElement).direction==='rtl'?r.left:r.right-w))+'px';
+}
+function renderUsers(){
+  const q=$('#search-users').value.trim().toLowerCase();
+  const list=users.filter(u=>!q||String(u.username).toLowerCase().includes(q)||String(u.email).toLowerCase().includes(q));
+  const g=$('#grid-users'); g.replaceChildren();
+  if(!list.length){ g.append(el('div',{class:'empty'},el('span',{text:'לא נמצאו משתמשים'}))); return; }
+  list.forEach(u=>g.append(userCard(u)));
+}
+function adminCall(method,u){
+  return fetch('/api/users',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify({UID:u.UID})})
+    .then(async r=>{ if(r.ok) return r.json(); const e=new Error((await r.json().catch(()=>({}))).error||r.status); e.status=r.status; throw e; });
+}
+function adminErrorMessage(e){
+  if(e.status===401) return 'יש להתחבר מחדש';
+  if(e.status===403) return 'אין לך הרשאת מנהל';
+  if(e.status===404) return 'המשתמש לא נמצא, ייתכן שכבר נמחק';
+  if(e.status===409) return 'אי אפשר למחוק את החשבון שלך';
+  return 'הפעולה נכשלה, נסו שוב';
+}
+function makeAdmin(u){
+  if(!confirm('להפוך את "'+u.username+'" למנהל?')) return;
+  adminCall('PATCH',u).then(()=>{ u.admin=true; renderUsers(); toast('"'+u.username+'" הוא עכשיו מנהל'); })
+    .catch(e=>toast(adminErrorMessage(e)));
+}
+function deleteUser(u){
+  if(!confirm('למחוק את המשתמש "'+u.username+'"? אי אפשר לבטל את הפעולה.')) return;
+  adminCall('DELETE',u).then(()=>{ users=users.filter(x=>x.UID!==u.UID); renderUsers(); toast('המשתמש נמחק'); })
+    .catch(e=>toast(adminErrorMessage(e)));
+}
+
 /* ---------- Logged-in user (header) ---------- */
 function showUser(user){
   currentUser=user||null;
   const wasAdmin=isAdmin; isAdmin=!!(user&&user.admin);   // only decides whether to show the menu; the server re-checks
   if(wasAdmin!==isAdmin) render();
+  $('#adminNav').hidden=!isAdmin;
+  if(!isAdmin&&(state.view==='admin'||state.view==='users')) setView('board');
   $('#loginLink').hidden=!!user; $('#signupLink').hidden=!!user; $('#userChip').hidden=!user;
   if(!user) return;
   $('#userName').textContent=user.username;
