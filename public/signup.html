@@ -194,8 +194,7 @@ $('#signupForm').addEventListener('submit', e => {
         $('#success').hidden = false;
         return;
       }
-      if(data.error === 'username taken' || (status === 409 && data.error === 'already exists')) setError('username','שם המשתמש כבר תפוס');
-      else if(data.error === 'email taken') setError('email','כתובת האימייל כבר רשומה');
+      if(data.error === 'email taken' || (status === 409 && data.error === 'already exists')) setError('email','כתובת האימייל כבר רשומה');
       else if(data.error === 'bad avatar' || data.error === 'avatar too large') setError('avatar','לא ניתן להשתמש בתמונה הזו');
       else $('#formError').textContent = 'ההרשמה נכשלה, נסו שוב';
     })

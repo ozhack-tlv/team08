@@ -1,28 +1,29 @@
 import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { likeOnce, unlikeOnce } from "@/lib/likes";
-import { currentUid, currentUsername } from "@/lib/session";
+import { currentUid, currentUser } from "@/lib/session";
 import { adminDelete } from "@/lib/admin";
 
 // GET /api/posts -> all posts, newest first (the page expects the key "UID")
 export async function GET() {
   await connection();
-  const me = (await currentUsername()) ?? "";
+  const me = (await currentUid()) ?? -1;
   // "liked" tells the page whether the logged-in user already liked each post
   const rows = await sql`
     select uid as "UID", author, author_uid, date, title, body, hits, photo_count, tags,
-      exists(select 1 from likes l where l.kind = 'post' and l.post_uid = posts.uid and l.username = ${me}) as liked
+      exists(select 1 from likes l where l.kind = 'post' and l.post_uid = posts.uid and l.user_uid = ${me}) as liked
     from posts order by date desc, uid desc`;
   return Response.json(rows);
 }
 
 // POST /api/posts (JSON: title, body, tags) -> create a post (logged-in users only)
-// The author is always the logged-in username.
+// The author is always the logged-in user (stored by UID).
 export async function POST(request: Request) {
   await connection();
-  const author = await currentUsername();
-  if (!author) return Response.json({ error: "login required" }, { status: 401 });
-  const authorUid = await currentUid(); // the UID kept in the login cookie
+  const user = await currentUser();
+  if (!user) return Response.json({ error: "login required" }, { status: 401 });
+  const author = user.username; // display name stored with the post
+  const authorUid = user.uid;
   let data: Record<string, unknown>;
   try {
     data = await request.json();
@@ -52,8 +53,8 @@ export async function POST(request: Request) {
 // (logged-in users only, one like per user). DELETE is kept for the admin delete below.
 export async function PATCH(request: Request) {
   await connection();
-  const username = await currentUsername();
-  if (!username) return Response.json({ error: "login required" }, { status: 401 });
+  const userUid = await currentUid();
+  if (userUid === null) return Response.json({ error: "login required" }, { status: 401 });
   let uid: number;
   let unlike = false;
   try {
@@ -67,12 +68,12 @@ export async function PATCH(request: Request) {
     return Response.json({ error: "bad UID" }, { status: 400 });
   }
   if (unlike) {
-    const removed = await unlikeOnce("post", uid, username);
+    const removed = await unlikeOnce("post", uid, userUid);
     if (removed.status === "notliked") return Response.json({ error: "not liked" }, { status: 409 });
     if (removed.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
     return Response.json({ UID: uid, hits: removed.hits });
   }
-  const result = await likeOnce("post", uid, username);
+  const result = await likeOnce("post", uid, userUid);
   if (result.status === "already") return Response.json({ error: "already liked" }, { status: 409 });
   if (result.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
   return Response.json({ UID: uid, hits: result.hits });

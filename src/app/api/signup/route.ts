@@ -59,11 +59,8 @@ export async function POST(request: Request) {
     }
   }
 
-  const taken = await sql`
-    select
-      exists(select 1 from users where lower(username) = lower(${username})) as username_taken,
-      exists(select 1 from users where lower(email) = lower(${email})) as email_taken`;
-  if (taken[0].username_taken) return Response.json({ error: "username taken" }, { status: 409 });
+  // Usernames may repeat (users are identified by UID); the email is what must be unique (it is the login).
+  const taken = await sql`select exists(select 1 from users where lower(email) = lower(${email})) as email_taken`;
   if (taken[0].email_taken) return Response.json({ error: "email taken" }, { status: 409 });
 
   // users.phone is required by the table but the sign-up form does not ask for it.
@@ -73,12 +70,12 @@ export async function POST(request: Request) {
       insert into users (username, password_hash, phone, email, avatar)
       values (${username}, ${hashPassword(password)}, '', ${email}, ${avatar})
       returning uid`;
-    await startSession(username, created.uid as number); // a new user is logged in right away
+    await startSession(created.uid as number); // a new user is logged in right away
     return Response.json({ username, uid: created.uid }, { status: 201 });
   } catch (error) {
-    // Two people signing up with the same name at the same moment (username is the primary key)
+    // Two people signing up with the same email at the same moment (unique index on lower(email))
     if ((error as { code?: string }).code === "23505") {
-      return Response.json({ error: "username taken" }, { status: 409 });
+      return Response.json({ error: "email taken" }, { status: 409 });
     }
     console.error("signup failed:", error);
     return Response.json({ error: "server error" }, { status: 500 });

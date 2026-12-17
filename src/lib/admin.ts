@@ -1,14 +1,14 @@
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { sql } from "@/lib/db";
-import { currentUsername } from "@/lib/session";
+import { currentUid } from "@/lib/session";
 
 // Deleting is allowed only for a logged-in admin. The user is identified by the signed,
 // httpOnly login cookie (see session.ts); users.admin is read from the database each time.
 async function adminStatus(): Promise<"ok" | "unauthorized" | "forbidden"> {
-  const username = await currentUsername();
-  if (!username) return "unauthorized";
-  const rows = await sql`select admin from users where username = ${username}`;
+  const uid = await currentUid();
+  if (uid === null) return "unauthorized";
+  const rows = await sql`select admin from users where uid = ${uid}`;
   if (!rows.length) return "unauthorized";
   return rows[0].admin === true ? "ok" : "forbidden";
 }
