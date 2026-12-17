@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { likeOnce, unlikeOnce } from "@/lib/likes";
 import { currentUsername } from "@/lib/session";
+import { adminDelete } from "@/lib/admin";
 
 // GET /api/posts -> all posts, newest first (the page expects the key "UID")
 export async function GET() {
@@ -46,42 +47,38 @@ export async function POST(request: Request) {
   return Response.json({ UID: row.uid }, { status: 201 });
 }
 
-// DELETE /api/posts  {"UID": 5} -> remove your like from the post
-export async function DELETE(request: Request) {
-  await connection();
-  const username = await currentUsername();
-  if (!username) return Response.json({ error: "login required" }, { status: 401 });
-  let uid: number;
-  try {
-    uid = Number((await request.json()).UID);
-  } catch {
-    return Response.json({ error: "bad json" }, { status: 400 });
-  }
-  if (!Number.isInteger(uid)) {
-    return Response.json({ error: "bad UID" }, { status: 400 });
-  }
-  const result = await unlikeOnce("post", uid, username);
-  if (result.status === "notliked") return Response.json({ error: "not liked" }, { status: 409 });
-  if (result.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
-  return Response.json({ UID: uid, hits: result.hits });
-}
-
-// PATCH /api/posts  {"UID": 5} -> like the post (logged-in users only, once per user)
+// PATCH /api/posts  {"UID": 5} -> like the post; {"UID": 5, "unlike": true} -> remove your like
+// (logged-in users only, one like per user). DELETE is kept for the admin delete below.
 export async function PATCH(request: Request) {
   await connection();
   const username = await currentUsername();
   if (!username) return Response.json({ error: "login required" }, { status: 401 });
   let uid: number;
+  let unlike = false;
   try {
-    uid = Number((await request.json()).UID);
+    const data = await request.json();
+    uid = Number(data.UID);
+    unlike = data.unlike === true;
   } catch {
     return Response.json({ error: "bad json" }, { status: 400 });
   }
   if (!Number.isInteger(uid)) {
     return Response.json({ error: "bad UID" }, { status: 400 });
   }
+  if (unlike) {
+    const removed = await unlikeOnce("post", uid, username);
+    if (removed.status === "notliked") return Response.json({ error: "not liked" }, { status: 409 });
+    if (removed.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
+    return Response.json({ UID: uid, hits: removed.hits });
+  }
   const result = await likeOnce("post", uid, username);
   if (result.status === "already") return Response.json({ error: "already liked" }, { status: 409 });
   if (result.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
   return Response.json({ UID: uid, hits: result.hits });
+}
+
+// DELETE /api/posts  {"UID": 5} -> deletes the post; only for a logged-in admin (checked from the login cookie)
+export async function DELETE(request: Request) {
+  await connection();
+  return adminDelete("post", request);
 }

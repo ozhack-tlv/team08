@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { sql } from "@/lib/db";
+import { adminDelete } from "@/lib/admin";
 import { likeOnce, unlikeOnce } from "@/lib/likes";
 import { currentUsername } from "@/lib/session";
 
@@ -23,42 +24,32 @@ export async function GET() {
   return Response.json(rows);
 }
 
-// PATCH /api/units  {"UID": 5} -> like the unit (logged-in users only, once per user)
+// PATCH /api/units  {"UID": 5} -> like the unit; {"UID": 5, "unlike": true} -> remove your like
+// (logged-in users only, one like per user). DELETE is kept for the admin delete below.
 export async function PATCH(request: Request) {
   await connection();
   const username = await currentUsername();
   if (!username) return Response.json({ error: "login required" }, { status: 401 });
   let uid: number;
+  let unlike = false;
   try {
-    uid = Number((await request.json()).UID);
+    const data = await request.json();
+    uid = Number(data.UID);
+    unlike = data.unlike === true;
   } catch {
     return Response.json({ error: "bad json" }, { status: 400 });
   }
   if (!Number.isInteger(uid)) {
     return Response.json({ error: "bad UID" }, { status: 400 });
+  }
+  if (unlike) {
+    const removed = await unlikeOnce("unit", uid, username);
+    if (removed.status === "notliked") return Response.json({ error: "not liked" }, { status: 409 });
+    if (removed.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
+    return Response.json({ UID: uid, hits: removed.hits });
   }
   const result = await likeOnce("unit", uid, username);
   if (result.status === "already") return Response.json({ error: "already liked" }, { status: 409 });
-  if (result.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
-  return Response.json({ UID: uid, hits: result.hits });
-}
-
-// DELETE /api/units  {"UID": 5} -> remove your like from the unit
-export async function DELETE(request: Request) {
-  await connection();
-  const username = await currentUsername();
-  if (!username) return Response.json({ error: "login required" }, { status: 401 });
-  let uid: number;
-  try {
-    uid = Number((await request.json()).UID);
-  } catch {
-    return Response.json({ error: "bad json" }, { status: 400 });
-  }
-  if (!Number.isInteger(uid)) {
-    return Response.json({ error: "bad UID" }, { status: 400 });
-  }
-  const result = await unlikeOnce("unit", uid, username);
-  if (result.status === "notliked") return Response.json({ error: "not liked" }, { status: 409 });
   if (result.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
   return Response.json({ UID: uid, hits: result.hits });
 }
@@ -131,4 +122,10 @@ export async function POST(request: Request) {
   if (saved) await sql`update units set photo_count = ${saved} where uid = ${uid}`;
 
   return Response.json({ UID: uid, photos_saved: saved, photos_sent: photos.length }, { status: 201 });
+}
+
+// DELETE /api/units  {"UID": 5} -> deletes a lesson / book / shop item; only for a logged-in admin
+export async function DELETE(request: Request) {
+  await connection();
+  return adminDelete("unit", request);
 }
