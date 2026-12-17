@@ -219,7 +219,8 @@ dialog h2{margin:0;color:var(--primary)}
 
     <div class="field" id="contactField">
       <label for="f-contact">פרטי קשר (אימייל או טלפון)</label>
-      <input id="f-contact" maxlength="55" placeholder="name@example.com / 050-1234567" autocomplete="off" required>
+      <input id="f-contact" maxlength="55" placeholder="name@example.com / 050-1234567" autocomplete="off">
+      <span class="hint">אם תשאירו ריק, יוצג האימייל שלכם.</span>
     </div>
 
     <div class="field" id="photosField">
@@ -604,11 +605,10 @@ form.addEventListener('submit',e=>{
   const isLesson=section==='שיעור_פרטי';
   const price=$('#f-price').value.trim();
   if(isLesson&&price==='') missing.push('מחיר לשיעור');
-  if(!isPost&&!contact) missing.push('פרטי קשר');
   if(missing.length){ err.textContent='חסרים נתונים: '+missing.join(', '); return; }
   if(extra.search(BAD_TAGS)!==-1){ err.textContent=TAGS_ERR; return; }
   if(isLesson&&!/^\d{1,4}$/.test(price)){ err.textContent='המחיר לשיעור חייב להיות מספר שלם בין 0 ל-9999'; return; }
-  if(!isPost&&!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
+  if(!isPost&&contact&&!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
   if(title.length>45||body.length>400||contact.length>55){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
 
   if(isPost){

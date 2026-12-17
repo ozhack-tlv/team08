@@ -68,16 +68,21 @@ export async function POST(request: Request) {
   const title = str("title");
   const body = str("body");
   const tags = str("tags");
-  const contact = str("contact");
+  // Contact details are optional: when left empty the author's email is used.
+  const contact = str("contact") || user.email;
   const photos = form
     .getAll("photos")
     .filter((f): f is File => typeof f !== "string" && f.size > 0);
 
-  if (!title || !body || !contact) {
+  if (!title || !body) {
     return Response.json({ error: "missing fields" }, { status: 400 });
   }
-  if (title.length > 45 || body.length > 400 || contact.length > 55) {
+  if (title.length > 45 || body.length > 400) {
     return Response.json({ error: "field too long" }, { status: 400 });
+  }
+  // contact is limited to 55 characters; a longer email cannot be used as the default
+  if (contact.length > 55) {
+    return Response.json({ error: "contact too long" }, { status: 400 });
   }
   if (!photosAreValid(photos)) {
     return Response.json({ error: "too many or too large photos" }, { status: 400 });
@@ -139,12 +144,13 @@ export async function PUT(request: Request) {
   const title = str("title");
   const body = str("body");
   const tags = str("tags");
-  const contact = str("contact");
   const photos = form.getAll("photos").filter((f): f is File => typeof f !== "string" && f.size > 0);
-  if (!title || !body || !contact) return Response.json({ error: "missing fields" }, { status: 400 });
-  if (title.length > 45 || body.length > 400 || contact.length > 55) {
-    return Response.json({ error: "field too long" }, { status: 400 });
-  }
+  if (!title || !body) return Response.json({ error: "missing fields" }, { status: 400 });
+  if (title.length > 45 || body.length > 400) return Response.json({ error: "field too long" }, { status: 400 });
+  // Contact details are optional: when left empty the author's email is used.
+  const [me] = await sql`select email from users where uid = ${userUid}`;
+  const contact = str("contact") || (me?.email as string);
+  if (!contact || contact.length > 55) return Response.json({ error: "contact too long" }, { status: 400 });
   if (!photosAreValid(photos)) return Response.json({ error: "too many or too large photos" }, { status: 400 });
 
   let price: number | null = null;

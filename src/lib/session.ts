@@ -50,17 +50,18 @@ export async function currentUid(): Promise<number | null> {
   return Number.isInteger(uid) ? uid : null;
 }
 
-export type CurrentUser = { uid: number; username: string; avatar: string | null; admin: boolean };
+export type CurrentUser = { uid: number; username: string; email: string; avatar: string | null; admin: boolean };
 
 /** Returns the logged-in user (looked up by UID), or null if not logged in / the user no longer exists. */
 export async function currentUser(): Promise<CurrentUser | null> {
   const uid = await currentUid();
   if (uid === null) return null;
-  const rows = await sql`select uid, username, avatar, admin from users where uid = ${uid}`;
+  const rows = await sql`select uid, username, email, avatar, admin from users where uid = ${uid}`;
   if (!rows.length) return null;
   return {
     uid: rows[0].uid as number,
     username: rows[0].username as string,
+    email: rows[0].email as string,
     avatar: (rows[0].avatar as string | null) ?? null,
     admin: rows[0].admin === true,
   };
