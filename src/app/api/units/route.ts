@@ -18,6 +18,23 @@ export async function GET() {
   return Response.json(rows);
 }
 
+// PATCH /api/units  {"UID": 5} -> add one hit (like) to the unit, returns the new count
+export async function PATCH(request: Request) {
+  await connection();
+  let uid: number;
+  try {
+    uid = Number((await request.json()).UID);
+  } catch {
+    return Response.json({ error: "bad json" }, { status: 400 });
+  }
+  if (!Number.isInteger(uid)) {
+    return Response.json({ error: "bad UID" }, { status: 400 });
+  }
+  const rows = await sql`update units set hits = hits + 1 where uid = ${uid} returning hits`;
+  if (!rows.length) return Response.json({ error: "not found" }, { status: 404 });
+  return Response.json({ UID: uid, hits: rows[0].hits });
+}
+
 // POST /api/units (multipart form) -> create a unit and save its photos
 export async function POST(request: Request) {
   await connection();
