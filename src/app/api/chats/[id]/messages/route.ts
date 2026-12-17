@@ -1,18 +1,18 @@
 import { connection } from "next/server";
 import { sql } from "@/lib/db";
-import { currentUsername } from "@/lib/session";
+import { currentUid } from "@/lib/session";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-// Returns the chat id if `me` is a participant, otherwise a ready error response.
+// Returns the chat id if the user is a participant, otherwise a ready error response.
 async function authorize(ctx: Ctx) {
-  const me = await currentUsername();
-  if (!me) return { error: Response.json({ error: "login required" }, { status: 401 }) };
+  const me = await currentUid();
+  if (me === null) return { error: Response.json({ error: "login required" }, { status: 401 }) };
   const id = Number((await ctx.params).id);
   if (!Number.isInteger(id)) return { error: Response.json({ error: "bad id" }, { status: 400 }) };
-  const rows = await sql`select seller, buyer from chats where id = ${id}`;
+  const rows = await sql`select seller_uid, buyer_uid from chats where id = ${id}`;
   if (rows.length === 0) return { error: Response.json({ error: "not found" }, { status: 404 }) };
-  if (rows[0].seller !== me && rows[0].buyer !== me) {
+  if (rows[0].seller_uid !== me && rows[0].buyer_uid !== me) {
     return { error: Response.json({ error: "forbidden" }, { status: 403 }) };
   }
   return { me, id };
@@ -25,7 +25,7 @@ export async function GET(request: Request, ctx: Ctx) {
   if (auth.error) return auth.error;
   const after = Number(new URL(request.url).searchParams.get("after")) || 0;
   const rows = await sql`
-    select id, sender, body, sent_at from messages
+    select id, sender_uid, body, sent_at from messages
     where chat_id = ${auth.id} and id > ${after} order by id`;
   return Response.json({ me: auth.me, messages: rows });
 }
@@ -44,7 +44,7 @@ export async function POST(request: Request, ctx: Ctx) {
   if (!body) return Response.json({ error: "empty" }, { status: 400 });
   if (body.length > 500) return Response.json({ error: "too long" }, { status: 400 });
   const rows = await sql`
-    insert into messages (chat_id, sender, body) values (${auth.id}, ${auth.me}, ${body})
-    returning id, sender, body, sent_at`;
+    insert into messages (chat_id, sender_uid, body) values (${auth.id}, ${auth.me}, ${body})
+    returning id, sender_uid, body, sent_at`;
   return Response.json(rows[0], { status: 201 });
 }

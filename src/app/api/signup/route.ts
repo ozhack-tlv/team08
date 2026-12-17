@@ -1,8 +1,10 @@
 import { connection } from "next/server";
 import sharp from "sharp";
 import { sql } from "@/lib/db";
+import { checkEmailExists } from "@/lib/email-check";
 import { hashPassword, validatePassword } from "@/lib/password";
 import { startSession } from "@/lib/session";
+import { saveAvatar } from "@/lib/photos";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const USERNAME_RE = /^[\p{L}\p{N}_]{3,20}$/u; // users.username is varchar(20)
@@ -42,43 +44,53 @@ export async function POST(request: Request) {
   }
 
   // Optional profile picture: resized to 256x256 and stored as a small data URL.
-  let avatar: string | null = null;
+  let avatarImage: Buffer | null = null;
   if (typeof avatarFile !== "string" && avatarFile && avatarFile.size > 0) {
     if (avatarFile.size > MAX_AVATAR_BYTES) {
       return Response.json({ error: "avatar too large" }, { status: 400 });
     }
     try {
-      const jpeg = await sharp(Buffer.from(await avatarFile.arrayBuffer()))
-        .rotate()
-        .resize(256, 256, { fit: "cover" })
-        .jpeg({ quality: 80 })
-        .toBuffer();
-      avatar = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
+      avatarImage = Buffer.from(await avatarFile.arrayBuffer());
+      await sharp(avatarImage).metadata(); // throws if it is not a readable image
     } catch {
       return Response.json({ error: "bad avatar" }, { status: 400 });
     }
   }
 
-  const taken = await sql`
-    select
-      exists(select 1 from users where lower(username) = lower(${username})) as username_taken,
-      exists(select 1 from users where lower(email) = lower(${email})) as email_taken`;
-  if (taken[0].username_taken) return Response.json({ error: "username taken" }, { status: 409 });
+  // Usernames may repeat (users are identified by UID); the email is what must be unique (it is the login).
+  const taken = await sql`select exists(select 1 from users where lower(email) = lower(${email})) as email_taken`;
   if (taken[0].email_taken) return Response.json({ error: "email taken" }, { status: 409 });
+
+  // The address must be able to receive mail: the domain has mail servers and, when the mail
+  // server answers, the mailbox exists (see src/lib/email-check.ts).
+  const mail = await checkEmailExists(email);
+  if (!mail.ok) {
+    return Response.json({ error: mail.reason === "domain" ? "email domain invalid" : "email not found" }, { status: 422 });
+  }
 
   // users.phone is required by the table but the sign-up form does not ask for it.
   try {
     // uid is not listed: the database gives the next number (in order of creation)
     const [created] = await sql`
-      insert into users (username, password_hash, phone, email, avatar)
-      values (${username}, ${hashPassword(password)}, '', ${email}, ${avatar})
+      insert into users (username, password_hash, phone, email)
+      values (${username}, ${hashPassword(password)}, '', ${email})
       returning uid`;
-    await startSession(username); // a new user is logged in right away
+    // Profile picture: saved as avatars/{UID}.avif (folder created if missing) and users.avatar holds its URL.
+    // If the disk cannot be written (e.g. on the live host) a small JPEG is stored in the database instead.
+    if (avatarImage) {
+      let avatar = await saveAvatar(created.uid as number, avatarImage);
+      if (!avatar) {
+        const jpeg = await sharp(avatarImage).rotate().resize(256, 256, { fit: "cover" }).jpeg({ quality: 80 }).toBuffer();
+        avatar = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
+      }
+      await sql`update users set avatar = ${avatar} where uid = ${created.uid}`;
+    }
+    await startSession(created.uid as number); // a new user is logged in right away
     return Response.json({ username, uid: created.uid }, { status: 201 });
   } catch (error) {
-    // Two people signing up with the same name at the same moment (username is the primary key)
+    // Two people signing up with the same email at the same moment (unique index on lower(email))
     if ((error as { code?: string }).code === "23505") {
-      return Response.json({ error: "username taken" }, { status: 409 });
+      return Response.json({ error: "email taken" }, { status: 409 });
     }
     console.error("signup failed:", error);
     return Response.json({ error: "server error" }, { status: 500 });

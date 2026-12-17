@@ -118,7 +118,7 @@ function addMessages(list){
   const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   list.forEach(m => {
     lastId = Math.max(lastId, m.id);
-    box.append(el('div', { class:'bubble ' + (m.sender === me ? 'me' : 'them') }, m.body, el('small', { text:fmt(m.sent_at) })));
+    box.append(el('div', { class:'bubble ' + (m.sender_uid === me ? 'me' : 'them') }, m.body, el('small', { text:fmt(m.sent_at) })));
   });
   if(list.length && stick) box.scrollTop = box.scrollHeight;
 }

@@ -10,9 +10,9 @@ export type LikeResult =
 export type UnlikeResult = { status: "unliked"; hits: number } | { status: "notliked" } | { status: "notfound" };
 
 /** Removes this user's like, if they have one. */
-export async function unlikeOnce(kind: LikeKind, uid: number, username: string): Promise<UnlikeResult> {
+export async function unlikeOnce(kind: LikeKind, uid: number, userUid: number): Promise<UnlikeResult> {
   const removed = await sql`
-    delete from likes where username = ${username} and kind = ${kind} and post_uid = ${uid}
+    delete from likes where user_uid = ${userUid} and kind = ${kind} and post_uid = ${uid}
     returning 1 as ok`;
   if (!removed.length) return { status: "notliked" };
 
@@ -25,10 +25,10 @@ export async function unlikeOnce(kind: LikeKind, uid: number, username: string):
 }
 
 /** Adds one like from this user. A user can like a given post only once. */
-export async function likeOnce(kind: LikeKind, uid: number, username: string): Promise<LikeResult> {
-  // The primary key (username, kind, post_uid) makes a second like a no-op.
+export async function likeOnce(kind: LikeKind, uid: number, userUid: number): Promise<LikeResult> {
+  // The primary key (user_uid, kind, post_uid) makes a second like a no-op.
   const inserted = await sql`
-    insert into likes (username, kind, post_uid) values (${username}, ${kind}, ${uid})
+    insert into likes (user_uid, kind, post_uid) values (${userUid}, ${kind}, ${uid})
     on conflict do nothing returning 1 as ok`;
   if (!inserted.length) return { status: "already" };
 
@@ -37,7 +37,7 @@ export async function likeOnce(kind: LikeKind, uid: number, username: string): P
       ? await sql`update units set hits = hits + 1 where uid = ${uid} returning hits`
       : await sql`update posts set hits = hits + 1 where uid = ${uid} returning hits`;
   if (!rows.length) {
-    await sql`delete from likes where username = ${username} and kind = ${kind} and post_uid = ${uid}`;
+    await sql`delete from likes where user_uid = ${userUid} and kind = ${kind} and post_uid = ${uid}`;
     return { status: "notfound" };
   }
   return { status: "liked", hits: rows[0].hits as number };

@@ -13,7 +13,7 @@ Read this file first, then `docs/chat-plan.md` (the chat feature plan). No secre
 - Route Handler dynamic params are a Promise in Next.js 16: `const { id } = await params`.
 
 ## Login (own system, not Neon Auth)
-- Cookie `session` = HMAC-signed value `<base64url username>.<expires>.<signature>`, httpOnly, 7 days. `startSession(username)`, `endSession()`, `currentUsername()` in `src/lib/session.ts` (returns the username or `null`).
+- Cookie `session` = HMAC-signed `<uid>.<expires>.<signature>`, httpOnly, 7 days. In `src/lib/session.ts`: `startSession(uid)`, `endSession()`, `currentUid()` (number or null) and `currentUser()`. People are identified by `users.uid` (usernames can repeat; login is by email).
 - Passwords: `src/lib/password.ts` (`hashPassword`, `verifyPassword`, `validatePassword`, scrypt, 8-64 chars).
 - Admin: `users.admin` boolean; `src/lib/admin.ts` `adminDelete(kind, request)` is behind `DELETE` on `/api/units` and `/api/posts`. `DELETE` is reserved for admin delete. Unlike uses `PATCH {UID, unlike:true}`.
 
@@ -25,7 +25,7 @@ Read this file first, then `docs/chat-plan.md` (the chat feature plan). No secre
 | `posts` | `005_posts` | Notice board. Same shape as `units` without contact and photos. |
 | `users` | `005_users`, `006_users_password_hash`, `007_users_avatar`, `009_users_uid` | `username` varchar(20) PK, `password_hash`, `phone`, `email`, `admin`, `avatar` (data URL), `uid` (numeric, in order of creation). |
 | `likes` | `008_likes` | PK (`username`, `kind` = 'unit' or 'post', `post_uid`): one like per user. Helpers in `src/lib/likes.ts` (`likeOnce`, `unlikeOnce`). |
-| `chats`, `messages` | `010_chats` | New (see `docs/chat-plan.md`). `chats` is unique on (`unit_uid`, `buyer`). |
+| `chats`, `messages` | `010_chats`, `013_chats_uid` | Chat feature (see `docs/chat-plan.md`). `chats`: `unit_uid`, `seller_uid`, `buyer_uid`, unique on (`unit_uid`, `buyer_uid`). `messages`: `chat_id`, `sender_uid`, `body`. |
 
 ## API routes (all in `src/app/api/`)
 - `units`, `posts`: GET (includes `liked` for the current user), POST (login required; the author is always the session username), PATCH (like or unlike), DELETE (admin).

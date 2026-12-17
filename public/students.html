@@ -45,6 +45,7 @@ nav button[aria-current="page"]{background:var(--ink);color:#fff}
 .user-avatar{width:40px;height:40px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;overflow:hidden;font-weight:800;flex:none;border:2px solid var(--ink)}
 .user-avatar img{width:100%;height:100%;object-fit:cover}
 .cta{background:var(--primary);color:#fff;border:0;padding:11px 22px;border-radius:12px;font-weight:800;cursor:pointer;box-shadow:3px 3px 0 var(--primary-dark);transition:transform .12s,box-shadow .12s,background .15s}
+.cta:disabled{opacity:.6;cursor:wait}
 .cta:hover{background:var(--primary-dark)}
 .cta:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--primary-dark)}
 
@@ -106,6 +107,8 @@ main{max-width:1180px;margin:auto;padding:26px 20px 70px}
 .meta{display:flex;justify-content:space-between;font-size:.88rem;font-weight:500;color:var(--muted);gap:8px;padding-bottom:9px;border-bottom:2px dashed var(--border)}
 .meta span:first-child{font-weight:700;color:var(--ink)}
 .price{align-self:flex-start;background:#8FDDF2;color:var(--ink);font-family:'Oswald','Heebo',sans-serif;font-weight:700;font-size:1.1rem;letter-spacing:.3px;padding:3px 16px;border-radius:999px;border:2px solid var(--ink);transform:rotate(-2deg);box-shadow:2px 2px 0 var(--ink)}
+.card-menu button.neutral{color:var(--text)}
+.card-menu button.neutral:hover{background:#f3f3f3}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
 .pill{font-size:.82rem;padding:3px 10px;border-radius:8px;background:var(--primary-soft);color:var(--primary-dark);font-weight:700;border:1px solid var(--border)}
 .pill:nth-child(even){background:var(--amber-soft);color:var(--amber)}
@@ -131,6 +134,8 @@ dialog h2{margin:0;color:var(--primary-dark);font-size:1.7rem;font-weight:800}
 .hint{font-size:.8rem;color:var(--muted)}
 .error{color:var(--danger);font-size:.85rem;min-height:1em}
 .form-error{background:#fdecea;border-radius:10px;padding:10px 13px;font-weight:700}
+.field-error{color:var(--danger);font-size:.85rem;font-weight:700}
+.field.has-error input,.field.has-error textarea,.field.has-error select{border-color:var(--danger);outline:2px solid var(--danger);outline-offset:1px}
 .form-error:empty{display:none}
 .tag-chips{display:flex;flex-wrap:wrap;gap:6px}
 .dlg-actions{display:flex;gap:10px;justify-content:flex-start}
@@ -267,6 +272,9 @@ header{border-image:linear-gradient(90deg,#4FC4AC,#8ED3DA,#DAF5FF,#FFBFA0) 1}
 .empty::before{color:#3AA893}
 .recommend{color:var(--muted)}
 .lbl{color:var(--muted)}
+.toast small{display:block;margin-top:3px;font-size:.72em;font-weight:400;opacity:.85}
+.toast{overflow-wrap:anywhere}
+@media(max-width:600px){.brand{font-size:1.1rem}.cta{width:100%}}
 </style>
 </head>
 <body>
@@ -406,7 +414,8 @@ header{border-image:linear-gradient(90deg,#4FC4AC,#8ED3DA,#DAF5FF,#FFBFA0) 1}
 
     <div class="field" id="contactField">
       <label for="f-contact">פרטי קשר (אימייל או טלפון)</label>
-      <input id="f-contact" maxlength="55" placeholder="name@example.com / 050-1234567" autocomplete="off" required>
+      <input id="f-contact" maxlength="255" placeholder="name@example.com / 050-1234567" autocomplete="off">
+      <span class="hint">אם תשאירו ריק, יוצג האימייל שלכם.</span>
     </div>
 
     <div class="field" id="photosField">
@@ -416,7 +425,7 @@ header{border-image:linear-gradient(90deg,#4FC4AC,#8ED3DA,#DAF5FF,#FFBFA0) 1}
     </div>
 
     <div class="dlg-actions">
-      <button type="submit" class="cta">פרסם</button>
+      <button type="submit" class="cta" id="submitPost">פרסם</button>
       <button type="button" class="btn-sec" id="cancelForm">ביטול</button>
     </div>
   </form>
@@ -486,9 +495,11 @@ function el(tag, props={}, ...kids){
   kids.flat().forEach(c => e.append(c));
   return e;
 }
-function toast(msg){
-  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
-  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2800);
+function toast(msg,note){
+  const t=$('#toast'); t.replaceChildren(msg);
+  if(note) t.append(el('small',{text:note}));   // a smaller line under the message
+  t.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),note?4000:2800);
 }
 function formatDate(d){
   if(!d) return '';
@@ -524,29 +535,41 @@ function matchesFilter(tags,label){
   const have=tags.map(norm);
   return [label,...(FILTER_ALIASES[label]||[])].some(l=>have.includes(norm(l)));
 }
-function photoStrip(u){
+function photoStrip(u,folder='photos'){
   const n = Number(u.photo_count)||0;
   if(n<=0) return null;
   const wrap = el('div',{class:'photos'});
   for(let i=0;i<n;i++){
-    const img = el('img',{src:`./photos/${u.UID}_${i}.avif`,alt:`${u.title ?? ''} – תמונה ${i+1}`,loading:'lazy'});
+    const img = el('img',{src:`./${folder}/${u.UID}_${i}.avif`,alt:`${u.title ?? ''} – תמונה ${i+1}`,loading:'lazy'});
     img.addEventListener('error',()=>img.replaceWith(el('div',{class:'fallback',text:'התמונה אינה זמינה'})),{once:true});
     wrap.append(img);
   }
   return wrap;
 }
-/* ---------- Admin: 3-dots menu on posts ---------- */
+/* ---------- 3-dots menu on every post: copy author UID (everyone) + delete (admins, and the post's own author) ---------- */
 let isAdmin = false;
 function closeCardMenu(){ document.querySelector('.card-menu')?.remove(); }
 document.addEventListener('click',closeCardMenu);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeCardMenu(); });
-function adminMenuButton(u,api){
+function copyText(text){
+  if(navigator.clipboard&&window.isSecureContext) return navigator.clipboard.writeText(text);
+  return new Promise((ok,fail)=>{ const t=el('textarea',{}); t.value=text; document.body.append(t); t.select();
+    try{ document.execCommand('copy')?ok():fail(); }catch(e){ fail(e); } t.remove(); });
+}
+function copyAuthorUid(u){
+  if(u.author_uid==null){ toast('אין UID לכותב של מודעה זו'); return; }
+  copyText(String(u.author_uid)).then(()=>toast('ה-UID של הכותב הועתק')).catch(()=>toast('ההעתקה נכשלה'));
+}
+function cardMenuButton(u,api){
   return el('button',{class:'dots',type:'button','aria-label':'אפשרויות',text:'⋮',
     onclick:e=>{
       e.stopPropagation(); closeCardMenu();
       const r=e.currentTarget.getBoundingClientRect();
       const menu=el('div',{class:'card-menu',role:'menu'},
-        el('button',{type:'button',role:'menuitem',text:'מחיקה',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); deletePost(u,api); }}));
+        el('button',{type:'button',class:'neutral',role:'menuitem',text:'העתקת UID של הכותב',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); copyAuthorUid(u); }}));
+      const isAuthor=!!(currentUser&&u.author_uid!=null&&u.author_uid===currentUser.uid);
+      if(isAuthor) menu.append(el('button',{type:'button',class:'neutral',role:'menuitem',text:'עריכה',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); openEditForm(u,api); }}));
+      if(isAdmin||isAuthor) menu.append(el('button',{type:'button',role:'menuitem',text:'מחיקה',onclick:ev=>{ ev.stopPropagation(); closeCardMenu(); deletePost(u,api); }}));
       menu.style.top=(r.bottom+4)+'px';
       document.body.append(menu);
       const w=menu.offsetWidth;
@@ -562,7 +585,7 @@ function deletePost(u,api){
         if(api==='/api/posts') posts=posts.filter(p=>p.UID!==u.UID); else units=units.filter(p=>p.UID!==u.UID);
         render(); toast('המודעה נמחקה'); return;
       }
-      toast(r.status===401?'יש להתחבר מחדש':r.status===403?'אין לך הרשאת מנהל':'המחיקה נכשלה');
+      toast(r.status===401?'יש להתחבר מחדש':r.status===403?'אפשר למחוק רק מודעות שלך':'המחיקה נכשלה');
     })
     .catch(()=>toast('המחיקה נכשלה'));
 }
@@ -570,7 +593,7 @@ function deletePost(u,api){
 function card(u, api='/api/units'){
   const tags = parseTags(u.tags);
   const c = el('article',{class:'card'});
-  const ph = photoStrip(u); if(ph) c.append(ph);
+  const ph = photoStrip(u,api==='/api/posts'?'post_photos':'photos'); if(ph) c.append(ph);
   const hitsLabel=()=>`${u.liked?'אהבתם':'אהבתי'} (${Number(u.hits)||0})`;
   const hitsBtn = el('button',{class:'hits'+(u.liked?' liked':''),type:'button',text:hitsLabel(),
     onclick:()=>{
@@ -595,7 +618,7 @@ function card(u, api='/api/units'){
         .catch(()=>undo('לא הצלחנו לשמור את הלייק, נסו שוב'))
         .finally(()=>{ delete hitsBtn.dataset.busy; });
     }});
-  const mine = !!currentUser && String(currentUser.username).toLowerCase()===String(u.author).toLowerCase();
+  const mine = !!(currentUser && u.author_uid!=null && u.author_uid===currentUser.uid);
   const contactBtn = el('button',{class:'contact',type:'button',text:mine?'ההודעות שלי':'צור קשר',
     onclick:()=>{ document.dispatchEvent(new CustomEvent('unit:contact',{detail:{UID:u.UID,author:u.author}}));
       if(!currentUser){ toast('יש להתחבר כדי לשלוח הודעה'); return; }
@@ -612,7 +635,7 @@ function card(u, api='/api/units'){
     ...(u.price!=null?[el('div',{class:'price',text:Number(u.price)===0?'מחיר לשיעור: ללא תשלום':`מחיר לשיעור: ${u.price} ₪`})]:[]),
     el('div',{class:'pills'},tags.map(t=>el('span',{class:'pill'+(Object.values(SECTION).includes(t)?' section':''),text:t==='Market'?'חנות':t.replace(/_/g,' ')}))),
     el('div',{class:'card-actions'},hitsBtn,...(api==='/api/units'?[contactBtn]:[]))));
-  if(isAdmin) c.append(adminMenuButton(u,api));
+  c.append(cardMenuButton(u,api));
   return c;
 }
 function fillGrid(id,list,key,api){
@@ -683,6 +706,7 @@ $('#search-posts').addEventListener('input',e=>{state.search.posts=e.target.valu
 /* ---------- Dialog / form ---------- */
 const dlg=$('#postDialog'), form=$('#postForm');
 let selectedTags=new Set();
+let editing=null;   // {u, api} while the dialog edits an existing post, otherwise null
 
 function buildTagChips(){
   const box=$('#tagChips'); box.replaceChildren(); selectedTags.clear();
@@ -695,12 +719,11 @@ function buildTagChips(){
       }}));
   });
 }
-// A post on the posts board has no contact details and no photos
+// A post on the posts board has no contact details (but it can have photos)
 function syncSectionFields(){
   const isPost=$('#f-section').value==='לוח_מודעות';
   $('#contactField').hidden=isPost;
   $('#priceField').hidden=$('#f-section').value!=='שיעור_פרטי';
-  $('#photosField').hidden=isPost;
 }
 $('#f-section').addEventListener('change',()=>{ buildTagChips(); syncSectionFields(); });
 
@@ -725,15 +748,87 @@ $('#f-photos').addEventListener('change',e=>{
   $('#photoHint').textContent=n?`נבחרו ${n} תמונות (יישמרו כ-UID_0.avif ... UID_${n-1}.avif)`:'לא נבחרו תמונות';
 });
 
+function setEditMode(on){
+  $('#postDialog h2').textContent=on?'עריכת מודעה':'פרסם מודעה';
+  $('#submitPost').textContent=on?'שמור שינויים':'פרסם';
+  $('#f-section').disabled=on;      // a post cannot move between categories
+  $('.posting-as').closest('.field').hidden=on;
+}
+// Opens the same form as "post an ad", filled with the existing post; submitting updates it (PUT)
+function openEditForm(u,api){
+  if(!currentUser){ toast('יש להתחבר כדי לערוך מודעה'); return; }
+  const isPost=api==='/api/posts';
+  const tags=parseTags(u.tags);
+  const section=isPost?'לוח_מודעות':(Object.values(SECTION).find(x=>tags.includes(x))||'Market');
+  form.reset(); $$('.counter').forEach(c=>c.textContent=c.textContent.replace(/^\d+/,'0')); $('#formError').textContent='';
+  editing={u,api}; setEditMode(true);
+  $('#f-section').value=section; buildTagChips(); syncSectionFields();
+  // chips that match the tags are pressed; the remaining tags go to the "other tags" box
+  const suggested=SUGGESTED_TAGS[section];
+  [...$('#tagChips').children].forEach((chip,i)=>{ if(tags.includes(suggested[i])){ selectedTags.add(suggested[i]); chip.setAttribute('aria-pressed','true'); } });
+  $('#f-tags').value=tags.filter(t=>t!==section&&!suggested.includes(t)).join(', ');
+  $('#f-title').value=u.title??''; $('#f-body').value=u.body??'';
+  if(!isPost){ $('#f-contact').value=u.contact??''; $('#f-price').value=u.price??''; }
+  $$('[data-count]').forEach(i=>{ const c=$(`.counter[data-for="${i.id}"]`); if(c) c.textContent=`${i.value.length}/${i.maxLength}`; });
+  $('#photoHint').textContent='בחירת תמונות חדשות תחליף את התמונות הקיימות. בלי בחירה התמונות לא משתנות';
+  dlg.showModal();
+}
+dlg.addEventListener('close',()=>{ if(editing){ editing=null; setEditMode(false); } });
+
 function openForm(){
   if(!currentUser){ toast('יש להתחבר כדי לפרסם מודעה'); return; }
+  if(editing){ editing=null; setEditMode(false); }
   $('#postingAs').textContent=currentUser.username;
   form.reset(); $$('.counter').forEach(c=>c.textContent=c.textContent.replace(/^\d+/,'0')); $('#formError').textContent=''; buildTagChips(); syncSectionFields(); dlg.showModal(); }
 $('#openForm').addEventListener('click',openForm);
 $('#cancelForm').addEventListener('click',()=>dlg.close());
 
+/* ---------- Form errors: a message under each wrong field ---------- */
+const FIELD_IDS=['f-title','f-body','f-tags','f-price','f-contact','f-photos'];
+function setFieldError(id,msg){
+  const inp=$('#'+id), box=inp.closest('.field');
+  let m=box.querySelector('.field-error');
+  if(!msg){ box.classList.remove('has-error'); inp.removeAttribute('aria-invalid'); if(m) m.remove(); return; }
+  box.classList.add('has-error'); inp.setAttribute('aria-invalid','true');
+  if(!m){ m=el('span',{class:'field-error',role:'alert'}); box.append(m); }
+  m.textContent=msg;
+}
+function clearFieldErrors(){ FIELD_IDS.forEach(id=>setFieldError(id,'')); $('#formError').textContent=''; }
+FIELD_IDS.forEach(id=>{ const i=$('#'+id); i.addEventListener(i.type==='file'?'change':'input',()=>setFieldError(id,'')); });
+dlg.addEventListener('close',clearFieldErrors);
+
+// Turns a failed save (server answer or no connection) into a message for the user
+async function checkSave(r){
+  if(r.ok) return r.json();
+  const code=(await r.json().catch(()=>({}))).error||'';
+  const e=new Error(code||String(r.status)); e.status=r.status; throw e;
+}
+const SAVE_ERRORS={
+  'missing fields':'חסרים שדות חובה',
+  'field too long':'אחד השדות ארוך מדי',
+  'contact too long':'פרטי הקשר ארוכים מדי (עד 255 תווים)',
+  'price required':'חסר מחיר תקין לשיעור (מספר שלם בין 0 ל-9999)',
+  'too many or too large photos':'אפשר לצרף עד 10 תמונות, עד 10MB לכל אחת',
+  'not found':'המודעה לא נמצאה, ייתכן שהיא נמחקה'
+};
+function saveErrorMessage(e){
+  if(e.status===401) return 'יש להתחבר כדי לפרסם מודעה';
+  if(e.status===403) return 'אפשר לערוך רק מודעות שלך';
+  if(e instanceof TypeError) return 'אין חיבור לשרת, בדקו את האינטרנט ונסו שוב';
+  return SAVE_ERRORS[e.message]||'השמירה נכשלה, נסו שוב';
+}
+
+// While a post is being saved the button is disabled, so an impatient double click
+// (or pressing Enter again) cannot create the same post several times.
+let submitting=false;
+function setSubmitting(on){
+  submitting=on;
+  const b=$('#submitPost'); b.disabled=on; b.textContent=on?'מפרסם...':'פרסם';
+}
+
 form.addEventListener('submit',e=>{
   e.preventDefault();
+  if(submitting) return;
   const err=$('#formError'); err.textContent='';
   if(!currentUser){ err.textContent='יש להתחבר כדי לפרסם מודעה'; return; }
   const author=currentUser.username, title=$('#f-title').value.trim(),
@@ -743,25 +838,48 @@ form.addEventListener('submit',e=>{
   const section=$('#f-section').value;
   const isPost=section==='לוח_מודעות';
 
-  const missing=[];
-  if(!title) missing.push('כותרת');
-  if(!body) missing.push('תוכן');
   const isLesson=section==='שיעור_פרטי';
   const price=$('#f-price').value.trim();
-  if(isLesson&&price==='') missing.push('מחיר לשיעור');
-  if(!isPost&&!contact) missing.push('פרטי קשר');
-  if(missing.length){ err.textContent='חסרים נתונים: '+missing.join(', '); return; }
-  if(extra.search(BAD_TAGS)!==-1){ err.textContent=TAGS_ERR; return; }
-  if(isLesson&&!/^\d{1,4}$/.test(price)){ err.textContent='המחיר לשיעור חייב להיות מספר שלם בין 0 ל-9999'; return; }
-  if(!isPost&&!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
-  if(title.length>45||body.length>400||contact.length>55){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
+  const picked=[...$('#f-photos').files];
+
+  // Check every field and show a message under each wrong one
+  clearFieldErrors();
+  const problems=[];
+  if(!title) problems.push(['f-title','חסרה כותרת']);
+  else if(title.length>45) problems.push(['f-title','הכותרת ארוכה מדי (עד 45 תווים)']);
+  if(!body) problems.push(['f-body','חסר תוכן']);
+  else if(body.length>400) problems.push(['f-body','התוכן ארוך מדי (עד 400 תווים)']);
+  if(extra.search(BAD_TAGS)!==-1) problems.push(['f-tags','בתגיות מותר רק אותיות, מספרים, קו תחתון ופסיקים']);
+  if(isLesson){
+    if(price==='') problems.push(['f-price','חסר מחיר לשיעור (אפשר לכתוב 0)']);
+    else if(!/^\d{1,4}$/.test(price)) problems.push(['f-price','המחיר חייב להיות מספר שלם בין 0 ל-9999']);
+  }
+  if(!isPost&&contact){   // contact is optional: empty means "use my email"
+    if(contact.length>255) problems.push(['f-contact','פרטי הקשר ארוכים מדי (עד 255 תווים)']);
+    else if(!validContact(contact)) problems.push(['f-contact',CONTACT_ERR]);
+  }
+  if(picked.length>10) problems.push(['f-photos','אפשר לצרף עד 10 תמונות']);
+  else if(picked.some(f=>f.size>10*1024*1024)) problems.push(['f-photos','כל תמונה יכולה להיות עד 10MB']);
+  else if(picked.some(f=>!f.type.startsWith('image/'))) problems.push(['f-photos','אפשר לצרף רק קבצי תמונה']);
+  if(problems.length){
+    problems.forEach(([id,msg])=>setFieldError(id,msg));
+    err.textContent=problems.length===1?'יש לתקן את השדה המסומן':'יש לתקן את '+problems.length+' השדות המסומנים';
+    $('#'+problems[0][0]).focus();
+    return;
+  }
 
   if(isPost){
     const ptags=[...new Set([...selectedTags,...parseTags(extra)])].join(', ');
-    fetch('/api/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,body,tags:ptags})})
-      .then(r=>{ if(r.status===401){ throw new Error('login'); } if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(()=>{ dlg.close(); toast('המודעה פורסמה בלוח המודעות'); setView('posts'); return loadPosts(); })
-      .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':'השמירה נכשלה, נסו שוב'; });
+    setSubmitting(true);
+    const pfd=new FormData();
+    pfd.append('title',title); pfd.append('body',body); pfd.append('tags',ptags);
+    [...$('#f-photos').files].forEach(f=>pfd.append('photos',f));
+    if(editing) pfd.append('UID',editing.u.UID);
+    fetch('/api/posts',{method:editing?'PUT':'POST',body:pfd})
+      .then(checkSave)
+      .then(()=>{ dlg.close(); toast(editing?'המודעה עודכנה':'המודעה פורסמה בלוח המודעות'); setView('posts'); return loadPosts(); })
+      .catch(e=>{ err.textContent=saveErrorMessage(e); })
+      .finally(()=>setSubmitting(false));
     return;
   }
 
@@ -776,16 +894,19 @@ form.addEventListener('submit',e=>{
     contact,                        // delivered alongside the unit
     photos:files.map((file,photoNum)=>({photoNum,file,filename:`{UID}_${photoNum}.avif`}))
   };
-  document.dispatchEvent(new CustomEvent('unit:submitted',{detail:unit}));
+  if(!editing) document.dispatchEvent(new CustomEvent('unit:submitted',{detail:unit}));
   const fd=new FormData();
+  if(editing) fd.append('UID',editing.u.UID);
   fd.append('title',title); fd.append('body',body);
   fd.append('tags',tags); fd.append('contact',contact);
   if(isLesson) fd.append('price',price);
   files.forEach(f=>fd.append('photos',f));
-  fetch('/api/units',{method:'POST',body:fd})
-    .then(r=>{ if(r.status===401){ throw new Error('login'); } if(!r.ok) throw new Error(r.status); return r.json(); })
-    .then(res=>{ dlg.close(); toast(res.photos_saved<files.length?'המודעה פורסמה, אך התמונות לא נשמרו':'המודעה פורסמה'); return loadUnits(); })
-    .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':'השמירה נכשלה, נסו שוב'; });
+  setSubmitting(true);
+  fetch('/api/units',{method:editing?'PUT':'POST',body:fd})
+    .then(checkSave)
+    .then(res=>{ dlg.close(); const lost=res.photos_saved!==null&&res.photos_saved<files.length; toast(lost?(editing?'המודעה עודכנה, אך התמונות לא נשמרו':'המודעה פורסמה, אך התמונות לא נשמרו'):(editing?'המודעה עודכנה':'המודעה פורסמה')); return loadUnits(); })
+    .catch(e=>{ err.textContent=saveErrorMessage(e); })
+    .finally(()=>setSubmitting(false));
 });
 
 function loadUnits(){

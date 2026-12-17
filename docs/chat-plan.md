@@ -68,7 +68,7 @@ create index if not exists messages_chat_idx on messages (chat_id, id);
 ## קבצים
 - חדש: `db/010_chats.sql`, `src/app/api/chats/route.ts`, `src/app/api/chats/[id]/messages/route.ts`, `public/chat.html`
 - שינוי: `public/students.html` (כפתור "צור קשר" וקישור "הודעות" בכותרת העליונה)
-- שימוש חוזר: `sql` (`src/lib/db.ts`), `currentUsername` (`src/lib/session.ts`), `/api/me`, וה-CSS והאיקונים מ-`students.html`
+- שימוש חוזר: `sql` (`src/lib/db.ts`), `currentUid` (`src/lib/session.ts`), `/api/me`, וה-CSS והאיקונים מ-`students.html`
 
 ## בדיקה
 1. מריצים את `010_chats.sql` דרך HTTPS ובודקים ב-`npm run db:show` שהטבלאות `chats` ו-`messages` קיימות.
