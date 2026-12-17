@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { sql } from "@/lib/db";
-import { likeOnce } from "@/lib/likes";
+import { likeOnce, unlikeOnce } from "@/lib/likes";
 import { currentUsername } from "@/lib/session";
 
 // Photos are saved as public/photos/{UID}_{n}.avif (n starts at 0).
@@ -17,7 +17,7 @@ export async function GET() {
   const me = (await currentUsername()) ?? "";
   // "liked" tells the page whether the logged-in user already liked each unit
   const rows = await sql`
-    select uid as "UID", author, date, title, body, hits, photo_count, tags, contact,
+    select uid as "UID", author, date, title, body, hits, photo_count, tags, contact, price,
       exists(select 1 from likes l where l.kind = 'unit' and l.post_uid = units.uid and l.username = ${me}) as liked
     from units order by date desc, uid desc`;
   return Response.json(rows);
@@ -39,6 +39,26 @@ export async function PATCH(request: Request) {
   }
   const result = await likeOnce("unit", uid, username);
   if (result.status === "already") return Response.json({ error: "already liked" }, { status: 409 });
+  if (result.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
+  return Response.json({ UID: uid, hits: result.hits });
+}
+
+// DELETE /api/units  {"UID": 5} -> remove your like from the unit
+export async function DELETE(request: Request) {
+  await connection();
+  const username = await currentUsername();
+  if (!username) return Response.json({ error: "login required" }, { status: 401 });
+  let uid: number;
+  try {
+    uid = Number((await request.json()).UID);
+  } catch {
+    return Response.json({ error: "bad json" }, { status: 400 });
+  }
+  if (!Number.isInteger(uid)) {
+    return Response.json({ error: "bad UID" }, { status: 400 });
+  }
+  const result = await unlikeOnce("unit", uid, username);
+  if (result.status === "notliked") return Response.json({ error: "not liked" }, { status: 409 });
   if (result.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
   return Response.json({ UID: uid, hits: result.hits });
 }
@@ -77,9 +97,19 @@ export async function POST(request: Request) {
     return Response.json({ error: "too many or too large photos" }, { status: 400 });
   }
 
+  // A private-lesson unit must say how much one lesson costs (0 is allowed, e.g. volunteering).
+  let price: number | null = null;
+  if (tags.split(",").map((t) => t.trim()).includes("שיעור_פרטי")) {
+    const raw = str("price");
+    if (!/^\d{1,4}$/.test(raw)) {
+      return Response.json({ error: "price required" }, { status: 400 });
+    }
+    price = Number(raw);
+  }
+
   const [row] = await sql`
-    insert into units (author, title, body, tags, contact, photo_count)
-    values (${author}, ${title}, ${body}, ${tags}, ${contact}, 0)
+    insert into units (author, title, body, tags, contact, photo_count, price)
+    values (${author}, ${title}, ${body}, ${tags}, ${contact}, 0, ${price})
     returning uid`;
   const uid = row.uid as number;
 

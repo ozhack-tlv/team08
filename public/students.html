@@ -45,6 +45,9 @@ main{max-width:1180px;margin:auto;padding:24px 20px 60px}
 .tab[aria-selected="true"]{color:var(--primary);border-bottom-color:var(--primary)}
 #tab-lessons,#tab-books{background:#fdf1f1;padding:18px;border-radius:12px}
 #tab-lessons[hidden],#tab-books[hidden]{display:none}
+.price{font-weight:800;color:var(--primary-dark)}
+.recommend{margin:-4px 0 12px;font-size:.9rem;font-weight:700;color:var(--primary-dark)}
+.searching .recommend{display:none}
 .filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .filter-row .lbl{font-family:'Heebo','Assistant',system-ui,sans-serif;font-weight:700;font-size:1.05rem;color:var(--primary-dark);min-width:70px}
 .chip{border:1px solid var(--border);background:var(--card);padding:6px 14px;border-radius:12px;cursor:pointer;font-size:1rem;font-weight:500}
@@ -137,7 +140,9 @@ dialog h2{margin:0;color:var(--primary)}
 
     <div id="tab-books" hidden>
       <div class="filter-row" data-filter="books-type"><span class="lbl">סוג:</span></div>
-      <div class="filter-row" data-filter="books-grade"><span class="lbl">כיתה / מקצוע:</span></div>
+      <div class="filter-row" data-filter="books-item"><span class="lbl">מה לקנות:</span></div>
+      <p class="recommend">מומלץ: בחרו גם מה לקנות וגם כיתה, כדי למצוא את מה שמתאים לכם.</p>
+      <div class="filter-row" data-filter="books-grade"><span class="lbl">כיתה:</span></div>
       <div class="grid" id="grid-books"></div>
     </div>
   </section>
@@ -197,6 +202,12 @@ dialog h2{margin:0;color:var(--primary)}
       <span class="hint">התגיות נשמרות כמחרוזת אחת מופרדת בפסיקים.</span>
     </div>
 
+    <div class="field" id="priceField" hidden>
+      <label for="f-price">מחיר לשיעור (בשקלים)</label>
+      <input id="f-price" type="number" inputmode="numeric" min="0" max="9999" step="1" placeholder="למשל 80" dir="auto">
+      <span class="hint">אפשר לכתוב 0 אם השיעור ללא תשלום (מעורבות חברתית).</span>
+    </div>
+
     <div class="field" id="contactField">
       <label for="f-contact">פרטי קשר (אימייל או טלפון)</label>
       <input id="f-contact" maxlength="55" placeholder="name@example.com / 050-1234567" autocomplete="off" required>
@@ -227,12 +238,13 @@ const FILTERS = {
   'lessons-subject': ['הכל','מתמטיקה','אנגלית','לשון','פיזיקה','מדעי המחשב','היסטוריה'],
   'lessons-comp':    ['הכל','מחיר סמלי','מעורבות חברתית'],
   'books-type':      ['הכל','מכירה','מסירה בחינם','החלפה'],
-  'books-grade':     ['הכל',"כיתה ז'","כיתה ח'","כיתה ט'","כיתה י'",'כיתה י"א','כיתה י"ב','מתמטיקה','אנגלית','מחשבון'],
+  'books-item':      ['הכל','ספרי לימוד מתמטיקה','ספרי לימוד אנגלית','מחשבון'],
+  'books-grade':     ['הכל',"כיתה ז'","כיתה ח'","כיתה ט'","כיתה י'",'כיתה י"א','כיתה י"ב'],
   'market-cat':      ['הכל','תלבושת בית ספר','אלקטרוניקה','תיקים ואביזרים','יד שנייה','אחר']
 };
 const SUGGESTED_TAGS = {
   'שיעור_פרטי': ['מתמטיקה','אנגלית','לשון','פיזיקה','מדעי_המחשב','היסטוריה','מחיר_סמלי','מעורבות_חברתית'],
-  'ספרים_וציוד': ['מכירה','מסירה_בחינם','החלפה',"כיתה_ז'","כיתה_ח'","כיתה_ט'","כיתה_י'",'כיתה_י"א','כיתה_י"ב','מתמטיקה','אנגלית','מחשבון'],
+  'ספרים_וציוד': ['מכירה','מסירה_בחינם','החלפה',"כיתה_ז'","כיתה_ח'","כיתה_ט'","כיתה_י'",'כיתה_י"א','כיתה_י"ב','ספרי_לימוד_מתמטיקה','ספרי_לימוד_אנגלית','מחשבון'],
   'Market': ['תלבושת_בית_ספר','אלקטרוניקה','תיקים_ואביזרים','יד_שנייה','אחר'],
   'לוח_מודעות': ['הודעה','אירוע','אבידות_ומציאות','שאלה']
 };
@@ -260,7 +272,7 @@ let posts = [];                       // rows from the `posts` table
 let currentUser = null;               // { username, avatar } when logged in, otherwise null
 const state = {
   view:'board', tab:'lessons',
-  filters:{ 'lessons-subject':'הכל','lessons-comp':'הכל','books-type':'הכל','books-grade':'הכל','market-cat':'הכל' },
+  filters:{ 'lessons-subject':'הכל','lessons-comp':'הכל','books-type':'הכל','books-item':'הכל','books-grade':'הכל','market-cat':'הכל' },
   search:{ board:'', market:'', posts:'' }
 };
 
@@ -309,8 +321,12 @@ function matchesSearch(u,q){
   q=q.toLowerCase();
   return [u.title,u.body,u.author,...parseTags(u.tags)].some(v=>String(v??'').toLowerCase().includes(q));
 }
+// Older posts used the short tags "מתמטיקה" / "אנגלית" for textbooks
+const FILTER_ALIASES = { 'ספרי לימוד מתמטיקה':['מתמטיקה'], 'ספרי לימוד אנגלית':['אנגלית'] };
 function matchesFilter(tags,label){
-  return label==='הכל' || tags.map(norm).includes(norm(label));
+  if(label==='הכל') return true;
+  const have=tags.map(norm);
+  return [label,...(FILTER_ALIASES[label]||[])].some(l=>have.includes(norm(l)));
 }
 function photoStrip(u){
   const n = Number(u.photo_count)||0;
@@ -331,21 +347,25 @@ function card(u, api='/api/units'){
   const hitsBtn = el('button',{class:'hits'+(u.liked?' liked':''),type:'button',text:hitsLabel(),
     onclick:()=>{
       if(!currentUser){ toast('יש להתחבר כדי לעשות לייק'); return; }
-      if(u.liked){ toast('כבר עשיתם לייק למודעה הזו'); return; }
-      const before=Number(u.hits)||0;
-      u.liked=true; u.hits=before+1;                       // update the screen at once
-      hitsBtn.classList.add('liked'); hitsBtn.textContent=hitsLabel();
-      document.dispatchEvent(new CustomEvent('unit:hit',{detail:{UID:u.UID,hits:u.hits}}));
-      const undo=msg=>{ u.liked=false; u.hits=before; hitsBtn.classList.remove('liked'); hitsBtn.textContent=hitsLabel(); toast(msg); };
-      fetch(api,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({UID:u.UID})})
+      if(hitsBtn.dataset.busy) return;
+      // Clicking again removes the like (the "liked" state is toggled)
+      const wasLiked=!!u.liked, before=Number(u.hits)||0;
+      const paint=()=>{ hitsBtn.classList.toggle('liked',!!u.liked); hitsBtn.textContent=hitsLabel(); };
+      u.liked=!wasLiked; u.hits=Math.max(0,before+(wasLiked?-1:1));   // update the screen at once
+      paint();
+      if(!wasLiked) document.dispatchEvent(new CustomEvent('unit:hit',{detail:{UID:u.UID,hits:u.hits}}));
+      const undo=msg=>{ u.liked=wasLiked; u.hits=before; paint(); toast(msg); };
+      hitsBtn.dataset.busy='1';
+      fetch(api,{method:wasLiked?'DELETE':'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({UID:u.UID})})
         .then(r=>{
           if(r.status===401){ undo('יש להתחבר כדי לעשות לייק'); return null; }
-          if(r.status===409){ u.liked=true; u.hits=before; hitsBtn.classList.add('liked'); hitsBtn.textContent=hitsLabel(); toast('כבר עשיתם לייק למודעה הזו'); return null; }
+          if(r.status===409){ u.liked=!wasLiked; u.hits=before; paint(); return null; }   // the database already had it this way
           if(!r.ok) throw new Error(r.status);
           return r.json();
         })
-        .then(res=>{ if(res){ u.hits=res.hits; hitsBtn.textContent=hitsLabel(); } })   // real number from the database
-        .catch(()=>undo('לא הצלחנו לשמור את הלייק, נסו שוב'));
+        .then(res=>{ if(res){ u.hits=res.hits; paint(); } })   // real number from the database
+        .catch(()=>undo('לא הצלחנו לשמור את הלייק, נסו שוב'))
+        .finally(()=>{ delete hitsBtn.dataset.busy; });
     }});
   const contactBtn = el('button',{class:'contact',type:'button',text:'צור קשר',
     onclick:()=>{ document.dispatchEvent(new CustomEvent('unit:contact',{detail:{UID:u.UID,author:u.author}}));
@@ -354,6 +374,7 @@ function card(u, api='/api/units'){
     el('h3',{text:String(u.title??'').slice(0,45)}),
     el('div',{class:'meta'},el('span',{text:String(u.author??'').slice(0,35)}),el('span',{text:formatDate(u.date)})),
     el('p',{text:String(u.body??'').slice(0,400)}),
+    ...(u.price!=null?[el('div',{class:'price',text:Number(u.price)===0?'מחיר לשיעור: ללא תשלום':`מחיר לשיעור: ${u.price} ₪`})]:[]),
     el('div',{class:'pills'},tags.map(t=>el('span',{class:'pill'+(Object.values(SECTION).includes(t)?' section':''),text:t==='Market'?'חנות':t.replace(/_/g,' ')}))),
     el('div',{class:'card-actions'},hitsBtn,...(api==='/api/units'?[contactBtn]:[]))));
   return c;
@@ -378,7 +399,7 @@ function render(){
 
   fillGrid('#grid-books', bySection(SECTION.books).filter(u=>{
     const t=parseTags(u.tags);
-    return matchesSearch(u,qB)&&matchesFilter(t,F['books-type'])&&matchesFilter(t,F['books-grade']);
+    return matchesSearch(u,qB)&&matchesFilter(t,F['books-type'])&&matchesFilter(t,F['books-item'])&&matchesFilter(t,F['books-grade']);
   }),'books');
 
   fillGrid('#grid-market', bySection(SECTION.market).filter(u=>
@@ -414,7 +435,12 @@ $$('.tab').forEach(t=>t.addEventListener('click',()=>{
   $('#tab-lessons').hidden = state.tab!=='lessons';
   $('#tab-books').hidden = state.tab!=='books';
 }));
-$('#search-board').addEventListener('input',e=>{state.search.board=e.target.value;render();});
+$('#search-board').addEventListener('input',e=>{
+  state.search.board=e.target.value;
+  // While searching, hide the recommendation text and show only matching results
+  $('#view-board').classList.toggle('searching',!!e.target.value.trim());
+  render();
+});
 $('#search-market').addEventListener('input',e=>{state.search.market=e.target.value;render();});
 $('#search-posts').addEventListener('input',e=>{state.search.posts=e.target.value;render();});
 
@@ -437,6 +463,7 @@ function buildTagChips(){
 function syncSectionFields(){
   const isPost=$('#f-section').value==='לוח_מודעות';
   $('#contactField').hidden=isPost;
+  $('#priceField').hidden=$('#f-section').value!=='שיעור_פרטי';
   $('#photosField').hidden=isPost;
 }
 $('#f-section').addEventListener('change',()=>{ buildTagChips(); syncSectionFields(); });
@@ -483,9 +510,13 @@ form.addEventListener('submit',e=>{
   const missing=[];
   if(!title) missing.push('כותרת');
   if(!body) missing.push('תוכן');
+  const isLesson=section==='שיעור_פרטי';
+  const price=$('#f-price').value.trim();
+  if(isLesson&&price==='') missing.push('מחיר לשיעור');
   if(!isPost&&!contact) missing.push('פרטי קשר');
   if(missing.length){ err.textContent='חסרים נתונים: '+missing.join(', '); return; }
   if(extra.search(BAD_TAGS)!==-1){ err.textContent=TAGS_ERR; return; }
+  if(isLesson&&!/^\d{1,4}$/.test(price)){ err.textContent='המחיר לשיעור חייב להיות מספר שלם בין 0 ל-9999'; return; }
   if(!isPost&&!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
   if(title.length>45||body.length>400||contact.length>55){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
 
@@ -513,6 +544,7 @@ form.addEventListener('submit',e=>{
   const fd=new FormData();
   fd.append('title',title); fd.append('body',body);
   fd.append('tags',tags); fd.append('contact',contact);
+  if(isLesson) fd.append('price',price);
   files.forEach(f=>fd.append('photos',f));
   fetch('/api/units',{method:'POST',body:fd})
     .then(r=>{ if(r.status===401){ throw new Error('login'); } if(!r.ok) throw new Error(r.status); return r.json(); })
