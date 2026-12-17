@@ -71,6 +71,8 @@ main{max-width:1180px;margin:auto;padding:24px 20px 60px}
 .card-actions{display:flex;gap:8px;margin-top:auto;padding-top:8px}
 .card-actions button{flex:1;padding:8px;border-radius:12px;cursor:pointer;border:1px solid var(--border);background:var(--card);font-weight:500}
 .card-actions .contact{background:var(--primary);border-color:var(--primary);color:#fff}
+.posting-as{background:var(--primary-soft);border:1px solid var(--border);border-radius:3px;padding:10px 12px}
+.card-actions .hits.liked{background:var(--primary);border-color:var(--primary);color:#fff;cursor:default}
 .card-actions .hits:hover{background:var(--primary);border-color:var(--primary);color:#fff}
 /* dialog */
 dialog{border:0;border-radius:6px;padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(10,30,60,.35);max-height:92vh}
@@ -171,9 +173,8 @@ dialog h2{margin:0;color:var(--primary)}
     </div>
 
     <div class="field">
-      <label for="f-author">שם (author)</label>
-      <input id="f-author" maxlength="35" data-allow="name" autocomplete="off" required>
-      <span class="counter" data-for="f-author">0/35</span>
+      <label>מפרסם</label>
+      <div class="posting-as">המודעה תפורסם בשם המשתמש שלכם: <strong id="postingAs"></strong></div>
     </div>
 
     <div class="field">
@@ -256,6 +257,7 @@ function validContact(v){
 /* ---------- State ---------- */
 let units = [];                       // rows from the `units` table
 let posts = [];                       // rows from the `posts` table
+let currentUser = null;               // { username, avatar } when logged in, otherwise null
 const state = {
   view:'board', tab:'lessons',
   filters:{ 'lessons-subject':'הכל','lessons-comp':'הכל','books-type':'הכל','books-grade':'הכל','market-cat':'הכל' },
@@ -325,15 +327,25 @@ function card(u, api='/api/units'){
   const tags = parseTags(u.tags);
   const c = el('article',{class:'card'});
   const ph = photoStrip(u); if(ph) c.append(ph);
-  const hitsBtn = el('button',{class:'hits',type:'button',text:`אהבתי (${Number(u.hits)||0})`,
+  const hitsLabel=()=>`${u.liked?'אהבתם':'אהבתי'} (${Number(u.hits)||0})`;
+  const hitsBtn = el('button',{class:'hits'+(u.liked?' liked':''),type:'button',text:hitsLabel(),
     onclick:()=>{
+      if(!currentUser){ toast('יש להתחבר כדי לעשות לייק'); return; }
+      if(u.liked){ toast('כבר עשיתם לייק למודעה הזו'); return; }
       const before=Number(u.hits)||0;
-      u.hits=before+1; hitsBtn.textContent=`אהבתי (${u.hits})`;   // update the screen at once
+      u.liked=true; u.hits=before+1;                       // update the screen at once
+      hitsBtn.classList.add('liked'); hitsBtn.textContent=hitsLabel();
       document.dispatchEvent(new CustomEvent('unit:hit',{detail:{UID:u.UID,hits:u.hits}}));
+      const undo=msg=>{ u.liked=false; u.hits=before; hitsBtn.classList.remove('liked'); hitsBtn.textContent=hitsLabel(); toast(msg); };
       fetch(api,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({UID:u.UID})})
-        .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
-        .then(res=>{ u.hits=res.hits; hitsBtn.textContent=`אהבתי (${u.hits})`; })   // real number from the database
-        .catch(()=>{ u.hits=before; hitsBtn.textContent=`אהבתי (${before})`; toast('לא הצלחנו לשמור את הלייק, נסו שוב'); });
+        .then(r=>{
+          if(r.status===401){ undo('יש להתחבר כדי לעשות לייק'); return null; }
+          if(r.status===409){ u.liked=true; u.hits=before; hitsBtn.classList.add('liked'); hitsBtn.textContent=hitsLabel(); toast('כבר עשיתם לייק למודעה הזו'); return null; }
+          if(!r.ok) throw new Error(r.status);
+          return r.json();
+        })
+        .then(res=>{ if(res){ u.hits=res.hits; hitsBtn.textContent=hitsLabel(); } })   // real number from the database
+        .catch(()=>undo('לא הצלחנו לשמור את הלייק, נסו שוב'));
     }});
   const contactBtn = el('button',{class:'contact',type:'button',text:'צור קשר',
     onclick:()=>{ document.dispatchEvent(new CustomEvent('unit:contact',{detail:{UID:u.UID,author:u.author}}));
@@ -450,14 +462,18 @@ $('#f-photos').addEventListener('change',e=>{
   $('#photoHint').textContent=n?`נבחרו ${n} תמונות (יישמרו כ-UID_0.avif ... UID_${n-1}.avif)`:'לא נבחרו תמונות';
 });
 
-function openForm(){ form.reset(); $$('.counter').forEach(c=>c.textContent=c.textContent.replace(/^\d+/,'0')); $('#formError').textContent=''; buildTagChips(); syncSectionFields(); dlg.showModal(); }
+function openForm(){
+  if(!currentUser){ toast('יש להתחבר כדי לפרסם מודעה'); return; }
+  $('#postingAs').textContent=currentUser.username;
+  form.reset(); $$('.counter').forEach(c=>c.textContent=c.textContent.replace(/^\d+/,'0')); $('#formError').textContent=''; buildTagChips(); syncSectionFields(); dlg.showModal(); }
 $('#openForm').addEventListener('click',openForm);
 $('#cancelForm').addEventListener('click',()=>dlg.close());
 
 form.addEventListener('submit',e=>{
   e.preventDefault();
   const err=$('#formError'); err.textContent='';
-  const author=$('#f-author').value.trim(), title=$('#f-title').value.trim(),
+  if(!currentUser){ err.textContent='יש להתחבר כדי לפרסם מודעה'; return; }
+  const author=currentUser.username, title=$('#f-title').value.trim(),
         body=$('#f-body').value.trim(), contact=$('#f-contact').value.trim(),
         extra=$('#f-tags').value;
 
@@ -465,22 +481,20 @@ form.addEventListener('submit',e=>{
   const isPost=section==='לוח_מודעות';
 
   const missing=[];
-  if(!author) missing.push('שם');
   if(!title) missing.push('כותרת');
   if(!body) missing.push('תוכן');
   if(!isPost&&!contact) missing.push('פרטי קשר');
   if(missing.length){ err.textContent='חסרים נתונים: '+missing.join(', '); return; }
-  if(author.search(BAD_NAME)!==-1){ err.textContent=LETTERS_ERR; return; }
   if(extra.search(BAD_TAGS)!==-1){ err.textContent=TAGS_ERR; return; }
   if(!isPost&&!validContact(contact)){ err.textContent=CONTACT_ERR; return; }
-  if(author.length>35||title.length>45||body.length>400||contact.length>55){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
+  if(title.length>45||body.length>400||contact.length>55){ err.textContent='חרגת מהאורך המותר בשדה'; return; }
 
   if(isPost){
     const ptags=[...new Set([...selectedTags,...parseTags(extra)])].join(', ');
-    fetch('/api/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({author,title,body,tags:ptags})})
-      .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+    fetch('/api/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,body,tags:ptags})})
+      .then(r=>{ if(r.status===401){ throw new Error('login'); } if(!r.ok) throw new Error(r.status); return r.json(); })
       .then(()=>{ dlg.close(); toast('המודעה פורסמה בלוח המודעות'); setView('posts'); return loadPosts(); })
-      .catch(()=>{ err.textContent='השמירה נכשלה, נסו שוב'; });
+      .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':'השמירה נכשלה, נסו שוב'; });
     return;
   }
 
@@ -497,13 +511,13 @@ form.addEventListener('submit',e=>{
   };
   document.dispatchEvent(new CustomEvent('unit:submitted',{detail:unit}));
   const fd=new FormData();
-  fd.append('author',author); fd.append('title',title); fd.append('body',body);
+  fd.append('title',title); fd.append('body',body);
   fd.append('tags',tags); fd.append('contact',contact);
   files.forEach(f=>fd.append('photos',f));
   fetch('/api/units',{method:'POST',body:fd})
-    .then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(r=>{ if(r.status===401){ throw new Error('login'); } if(!r.ok) throw new Error(r.status); return r.json(); })
     .then(res=>{ dlg.close(); toast(res.photos_saved<files.length?'המודעה פורסמה, אך התמונות לא נשמרו':'המודעה פורסמה'); return loadUnits(); })
-    .catch(()=>{ err.textContent='השמירה נכשלה, נסו שוב'; });
+    .catch(e=>{ err.textContent=e.message==='login'?'יש להתחבר כדי לפרסם מודעה':'השמירה נכשלה, נסו שוב'; });
 });
 
 function loadUnits(){
@@ -516,6 +530,7 @@ function loadPosts(){
 
 /* ---------- Logged-in user (header) ---------- */
 function showUser(user){
+  currentUser=user||null;
   $('#loginLink').hidden=!!user; $('#signupLink').hidden=!!user; $('#userChip').hidden=!user;
   if(!user) return;
   $('#userName').textContent=user.username;
@@ -527,7 +542,7 @@ function loadMe(){
   return fetch('/api/me',{cache:'no-store'}).then(r=>r.json()).then(d=>showUser(d.user)).catch(()=>showUser(null));
 }
 $('#logoutBtn').addEventListener('click',()=>{
-  fetch('/api/me',{method:'DELETE'}).then(()=>{ showUser(null); toast('התנתקתם מהחשבון'); });
+  fetch('/api/me',{method:'DELETE'}).then(()=>{ showUser(null); toast('התנתקתם מהחשבון'); loadUnits(); loadPosts(); });
 });
 
 /* ---------- Init ---------- */

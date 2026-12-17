@@ -3,6 +3,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { sql } from "@/lib/db";
+import { likeOnce } from "@/lib/likes";
+import { currentUsername } from "@/lib/session";
 
 // Photos are saved as public/photos/{UID}_{n}.avif (n starts at 0).
 const PHOTOS_DIR = path.join(process.cwd(), "public", "photos");
@@ -12,15 +14,20 @@ const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 // GET /api/units  -> all units, newest first (the page expects the key "UID")
 export async function GET() {
   await connection();
+  const me = (await currentUsername()) ?? "";
+  // "liked" tells the page whether the logged-in user already liked each unit
   const rows = await sql`
-    select uid as "UID", author, date, title, body, hits, photo_count, tags, contact
+    select uid as "UID", author, date, title, body, hits, photo_count, tags, contact,
+      exists(select 1 from likes l where l.kind = 'unit' and l.post_uid = units.uid and l.username = ${me}) as liked
     from units order by date desc, uid desc`;
   return Response.json(rows);
 }
 
-// PATCH /api/units  {"UID": 5} -> add one hit (like) to the unit, returns the new count
+// PATCH /api/units  {"UID": 5} -> like the unit (logged-in users only, once per user)
 export async function PATCH(request: Request) {
   await connection();
+  const username = await currentUsername();
+  if (!username) return Response.json({ error: "login required" }, { status: 401 });
   let uid: number;
   try {
     uid = Number((await request.json()).UID);
@@ -30,14 +37,18 @@ export async function PATCH(request: Request) {
   if (!Number.isInteger(uid)) {
     return Response.json({ error: "bad UID" }, { status: 400 });
   }
-  const rows = await sql`update units set hits = hits + 1 where uid = ${uid} returning hits`;
-  if (!rows.length) return Response.json({ error: "not found" }, { status: 404 });
-  return Response.json({ UID: uid, hits: rows[0].hits });
+  const result = await likeOnce("unit", uid, username);
+  if (result.status === "already") return Response.json({ error: "already liked" }, { status: 409 });
+  if (result.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
+  return Response.json({ UID: uid, hits: result.hits });
 }
 
 // POST /api/units (multipart form) -> create a unit and save its photos
 export async function POST(request: Request) {
   await connection();
+  // Only logged-in users can post, and the author is always their username.
+  const author = await currentUsername();
+  if (!author) return Response.json({ error: "login required" }, { status: 401 });
   let form: FormData;
   try {
     form = await request.formData();
@@ -48,7 +59,6 @@ export async function POST(request: Request) {
     const v = form.get(k);
     return typeof v === "string" ? v.trim() : "";
   };
-  const author = str("author");
   const title = str("title");
   const body = str("body");
   const tags = str("tags");
@@ -57,10 +67,10 @@ export async function POST(request: Request) {
     .getAll("photos")
     .filter((f): f is File => typeof f !== "string" && f.size > 0);
 
-  if (!author || !title || !body || !contact) {
+  if (!title || !body || !contact) {
     return Response.json({ error: "missing fields" }, { status: 400 });
   }
-  if (author.length > 35 || title.length > 45 || body.length > 400 || contact.length > 55) {
+  if (title.length > 45 || body.length > 400 || contact.length > 55) {
     return Response.json({ error: "field too long" }, { status: 400 });
   }
   if (photos.length > MAX_PHOTOS || photos.some((p) => p.size > MAX_PHOTO_BYTES)) {

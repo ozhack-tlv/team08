@@ -1,18 +1,26 @@
 import { connection } from "next/server";
 import { sql } from "@/lib/db";
+import { likeOnce } from "@/lib/likes";
+import { currentUsername } from "@/lib/session";
 
 // GET /api/posts -> all posts, newest first (the page expects the key "UID")
 export async function GET() {
   await connection();
+  const me = (await currentUsername()) ?? "";
+  // "liked" tells the page whether the logged-in user already liked each post
   const rows = await sql`
-    select uid as "UID", author, date, title, body, hits, photo_count, tags
+    select uid as "UID", author, date, title, body, hits, photo_count, tags,
+      exists(select 1 from likes l where l.kind = 'post' and l.post_uid = posts.uid and l.username = ${me}) as liked
     from posts order by date desc, uid desc`;
   return Response.json(rows);
 }
 
-// POST /api/posts (JSON: author, title, body, tags) -> create a post
+// POST /api/posts (JSON: title, body, tags) -> create a post (logged-in users only)
+// The author is always the logged-in username.
 export async function POST(request: Request) {
   await connection();
+  const author = await currentUsername();
+  if (!author) return Response.json({ error: "login required" }, { status: 401 });
   let data: Record<string, unknown>;
   try {
     data = await request.json();
@@ -20,15 +28,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "bad json" }, { status: 400 });
   }
   const str = (k: string) => (typeof data[k] === "string" ? (data[k] as string).trim() : "");
-  const author = str("author");
   const title = str("title");
   const body = str("body");
   const tags = str("tags");
 
-  if (!author || !title || !body) {
+  if (!title || !body) {
     return Response.json({ error: "missing fields" }, { status: 400 });
   }
-  if (author.length > 35 || title.length > 45 || body.length > 400) {
+  if (title.length > 45 || body.length > 400) {
     return Response.json({ error: "field too long" }, { status: 400 });
   }
 
@@ -39,9 +46,11 @@ export async function POST(request: Request) {
   return Response.json({ UID: row.uid }, { status: 201 });
 }
 
-// PATCH /api/posts  {"UID": 5} -> add one hit (like), returns the new count
+// PATCH /api/posts  {"UID": 5} -> like the post (logged-in users only, once per user)
 export async function PATCH(request: Request) {
   await connection();
+  const username = await currentUsername();
+  if (!username) return Response.json({ error: "login required" }, { status: 401 });
   let uid: number;
   try {
     uid = Number((await request.json()).UID);
@@ -51,7 +60,8 @@ export async function PATCH(request: Request) {
   if (!Number.isInteger(uid)) {
     return Response.json({ error: "bad UID" }, { status: 400 });
   }
-  const rows = await sql`update posts set hits = hits + 1 where uid = ${uid} returning hits`;
-  if (!rows.length) return Response.json({ error: "not found" }, { status: 404 });
-  return Response.json({ UID: uid, hits: rows[0].hits });
+  const result = await likeOnce("post", uid, username);
+  if (result.status === "already") return Response.json({ error: "already liked" }, { status: 409 });
+  if (result.status === "notfound") return Response.json({ error: "not found" }, { status: 404 });
+  return Response.json({ UID: uid, hits: result.hits });
 }
